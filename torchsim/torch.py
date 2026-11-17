@@ -14,7 +14,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 
 from torchsim import fhs
-from torchsim.chain import Tree, snapshot_height
+from torchsim.chain import Tags, Tree, snapshot_height
 from torchsim.fhs import EnteredView, Event, Finalised, Instance, Payload, qc_of_event
 from torchsim.gamma import Committee, Committees
 from torchsim.types import QC, AggQC, Broadcast, Digest, Send, ValidatorId, Vote
@@ -71,6 +71,23 @@ def try_finalise(inst: Instance, digest: Digest) -> Digest | None:
     return tree.ancestor_at(b, min(tree.height(b), snapshot))
 
 
+# ---------------------------------------------------------------------------- the payload policy
+
+
+def drain(payload: Payload) -> Payload:
+    """The payload policy of the finality-gated baseline B1 (design §6), applied when
+    `payload_above_snapshot` is false: a block of an epoch above its snapshot carries no
+    payload. The blocks of the next epoch start below their own snapshot, so they carry
+    payload again."""
+
+    def gated(now: float, tree: Tree, parent: Digest, tags: Tags) -> int:
+        if tree.height(parent) + 1 > snapshot_height(tags.estart, tree.rules.minlen):
+            return 0
+        return payload(now, tree, parent, tags)
+
+    return gated
+
+
 # ---------------------------------------------------------------------------- Algorithm 2
 
 
@@ -86,7 +103,7 @@ class Overlay:
         self._me = me
         self._tree = tree
         self._committees = committees
-        self._payload = payload
+        self._payload = payload if tree.rules.payload_above_snapshot else drain(payload)
         self._active: dict[int, Instance] = {}
         self._committee: dict[int, Committee] = {}
         self._completed: set[int] = set()
@@ -139,6 +156,10 @@ class Overlay:
     def instance(self, epoch: int) -> Instance | None:
         """The instance of `epoch` if it is Active, else None."""
         return self._active.get(epoch)
+
+    def actives(self) -> tuple[Instance, ...]:
+        """Every Active instance, for the observer's invariant checks."""
+        return tuple(self._active.values())
 
     def committee(self, epoch: int) -> Committee | None:
         """The committee the instance of `epoch` took at activation. None if it never started."""

@@ -37,6 +37,7 @@ torchsim/
     scheduler.py  adversarial rules: hold, delay
     script.py     scripted driver for the replays
     faults.py     behaviours wrapped around an honest node, the failed view among them
+    crn.py        common random numbers: keyed hashes for failed views and link delays (§5)
     workload.py   arrivals, payload construction
     observer.py   trace records and online invariant checks
   run.py          one run from a config and a seed; sweep across seeds
@@ -325,6 +326,15 @@ the proposal view that completes the witness as its measure in views.
 4. `curView[e] ≥ view(highQC_e) + 1` at every honest active instance (Lemma 7 in the paper's Appendix D);
 5. after GST, honest-to-honest delivery within δ (a check on the simulator itself).
 
+The checker (`observer.Invariants`) keeps its own block tree from the proposals it observes;
+for invariants 2 and 4 it reads the state of the honest nodes, below any fault wrapper. It is
+on in every timed test. Unit tests show that each fabricated violation stops the run, so a
+clean run means something. Invariant 5 waits for the adversarial scheduler: the constant and
+jitter delay models cannot exceed δ. Two notes from the M2 soak (384 random schedules, both
+forms, p up to 0.5, M ∈ {3, 4}, Torch and B1): no violation; and removing epoch locking still
+violates nothing on *honest* random schedules, which is the expected division of labour — the
+replays catch rule removals (the M1 ablation table), the invariants guard the timed runs.
+
 **Liveness watchdog:** after GST, a handoff that has not completed within a configured
 number of views is reported as a stall, with the trace from the snapshot onwards.
 
@@ -352,6 +362,7 @@ adopt or correct them.
 | The first proposal of a run | the genesis or anchor QC is delivered as an event; Algorithm 2 line 1 leaves the first leader without one |
 | Votes for an attempt arriving before the block | buffered by digest; counted once the block and its committee are known |
 | What a failed view is | `mute` or `withhold` (§5) |
+| Which NewViews a `mute` failure hides | those of the failed views the leader proposed in. The wrapper learns that the node led v from the proposal it discards. A leader that never proposed in v formed no QC in v, since forming or receiving one makes it propose, so its NewView hides nothing and passes |
 | The committee and leader schedule of an instance | read once, at activation, on the branch of the activating event, as the paper's paragraph on event routing says; every certified attempt of an epoch extends the same snapshot, so the branches agree. Each replay asserts that all nodes took the same committee, and invariant 2 of §9 covers the timed runs |
 | The validator's finalised block, given one `lastFinalised` per instance | the highest over its instances |
 
@@ -379,7 +390,7 @@ Each step has a completion test and starts when the previous one passes.
 | M1.3 | `torch`, `TableGamma` | Fig. 1(a) replays exactly | yes |
 | M1.4 | remaining replays | App. A prefix with Fig. 1(b), and Fig. 1(c), replay exactly; a schedule in which the source-epoch discard decides the outcome replays, and fails with the rule removed | yes |
 | M1.5 | timed driver, network with constant δ, pacemaker, workload | on the happy path a block is final two views after its proposal, and B0 finalises one block per view; Torch with `minlen = ∞` matches B0; two runs with different `PYTHONHASHSEED` give identical traces; one n = 256 run is timed | yes |
-| M2 | B1 policy, faults, observer, invariants, `PoolGamma` | invariants hold on random schedules at n = 4 with M = 3 and M = 4; B1 shows one payload-free view per handoff | |
+| M2 | B1 policy, faults, observer, invariants, `PoolGamma` | invariants hold on random schedules at n = 4 with M = 3 and M = 4; B1 shows one payload-free view per handoff | yes |
 | M3 | watchdog, liveness configs | after GST, 1 000 consecutive handoffs with disjoint rotation all complete within a bounded number of views, with p = 0 and with p = 0.2 | |
 | M4 | region delay model, sweep runner, experiment configs | the measurements agree with the analytic predictions | |
 | M5 | figure scripts, a README mapping paper rules to functions | every figure regenerates with one `make` target | |

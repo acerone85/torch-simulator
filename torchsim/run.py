@@ -12,20 +12,26 @@ from dataclasses import dataclass
 
 from torchsim.chain import GENESIS
 from torchsim.gamma import Committee, PoolGamma
-from torchsim.node import static_node, torch_node
+from torchsim.node import Node, static_node, torch_node
 from torchsim.pacemaker import BackoffPacemaker
 from torchsim.rules import INFINITY, Rules
-from torchsim.sim.engine import Engine
-from torchsim.sim.network import ConstantDelay, Network
-from torchsim.sim.observer import Blocks, Observer, Trace
+from torchsim.sim.engine import Engine, Process
+from torchsim.sim.faults import FailedLeader, Form, failed_views
+from torchsim.sim.network import ConstantDelay, DelayModel, JitterDelay, Network
+from torchsim.sim.observer import Blocks, Invariants, Observer, Trace
 from torchsim.sim.workload import Workload
 
 
 @dataclass(frozen=True, slots=True)
 class Config:
-    """`protocol` is "torch" or "b0", static FHS. A committee has `n` members. Torch rotates
-    over `pools` disjoint pools of n validators, all of which run the overlay; b0 has one
-    committee and ignores `minlen` and `pools`. Times are in one unit, that of `delta`."""
+    """`protocol` is "torch", "b1" (Torch with `payload_above_snapshot` false, the
+    finality-gated baseline) or "b0" (static FHS). A committee has `n` members. Torch and B1
+    rotate over `pools` disjoint pools of n validators, all of which run the overlay; b0 has
+    one committee and ignores `minlen` and `pools`. Times are in one unit, that of `delta`.
+
+    `seed` keys the common random numbers. Each view fails with probability `p`, in the form
+    `failure` (design §5). With `jitter`, a link delay is drawn in (0, delta] instead of the
+    constant delta."""
 
     protocol: str
     n: int
@@ -38,20 +44,31 @@ class Config:
     rate: float = INFINITY
     capacity: int = 100
     until: float = 100.0
+    seed: int = 0
+    p: float = 0.0
+    failure: Form = "withhold"
+    jitter: bool = False
 
     @property
     def rules(self) -> Rules:
-        return Rules(minlen=self.minlen if self.protocol == "torch" else INFINITY)
+        match self.protocol:
+            case "b0":
+                return Rules(minlen=INFINITY)
+            case "b1":
+                return Rules(minlen=self.minlen, payload_above_snapshot=False)
+            case _:
+                return Rules(minlen=self.minlen)
 
 
 def build(config: Config, observers: Sequence[Observer] = ()) -> Engine:
     workload = Workload(config.rate, config.capacity)
     n = config.n
+    nodes: list[Node]
     match config.protocol:
         case "b0":
             committee = Committee(tuple(range(n)))
             nodes = [static_node(me, committee, payload=workload.payload) for me in committee.members]
-        case "torch":
+        case "torch" | "b1":
             pools = tuple(Committee(tuple(range(j * n, (j + 1) * n))) for j in range(config.pools))
             gamma = PoolGamma(pools)
             nodes = [
@@ -62,10 +79,22 @@ def build(config: Config, observers: Sequence[Observer] = ()) -> Engine:
         case _:
             raise ValueError(f"unknown protocol {config.protocol!r}")
 
+    # The invariant checker reads the honest nodes' state (§9), never a fault wrapper's.
+    for observer in observers:
+        if isinstance(observer, Invariants):
+            observer.attach(nodes)
+
+    processes: Sequence[Process] = nodes
+    if config.p > 0.0:
+        fails = failed_views(config.seed, config.p)
+        processes = [FailedLeader(node, fails, config.failure) for node in nodes]
+
+    delay: DelayModel = JitterDelay(config.delta, config.seed) if config.jitter else ConstantDelay(config.delta)
+
     def pacemaker() -> BackoffPacemaker:
         return BackoffPacemaker(config.tau, config.beta, config.cap)
 
-    return Engine(nodes, Network(ConstantDelay(config.delta)), pacemaker, observers)
+    return Engine(processes, Network(delay), pacemaker, observers)
 
 
 def simulate(config: Config, *observers: Observer) -> Engine:
@@ -77,7 +106,7 @@ def simulate(config: Config, *observers: Observer) -> Engine:
 
 def main(argv: Sequence[str] | None = None) -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--protocol", choices=("torch", "b0"), required=True)
+    parser.add_argument("--protocol", choices=("torch", "b1", "b0"), required=True)
     parser.add_argument("--n", type=int, required=True, help="committee size")
     parser.add_argument("--minlen", type=int, help="M; no handoffs if omitted")
     parser.add_argument("--pools", type=int, default=2)
@@ -85,6 +114,10 @@ def main(argv: Sequence[str] | None = None) -> None:
     parser.add_argument("--rate", type=float, default=INFINITY, help="transactions per delta")
     parser.add_argument("--capacity", type=int, default=100, help="transactions per block")
     parser.add_argument("--views", type=int, required=True, help="run for this many good views")
+    parser.add_argument("--seed", type=int, default=0, help="keys the common random numbers")
+    parser.add_argument("--p", type=float, default=0.0, help="view-failure probability")
+    parser.add_argument("--failure", choices=("withhold", "mute"), default="withhold")
+    parser.add_argument("--jitter", action="store_true", help="link delays in (0, delta]")
     parser.add_argument("--digest", action="store_true", help="print a digest of the full trace")
     args = parser.parse_args(argv)
 
@@ -97,10 +130,15 @@ def main(argv: Sequence[str] | None = None) -> None:
         rate=args.rate,
         capacity=args.capacity,
         until=2.0 * args.views,  # a good view lasts 2 delta
+        seed=args.seed,
+        p=args.p,
+        failure=args.failure,
+        jitter=args.jitter,
     )
     blocks, trace = Blocks(GENESIS, config.rules), Trace()
+    invariants = Invariants(GENESIS, config.rules)
     started = time.perf_counter()
-    engine = simulate(config, blocks, *([trace] if args.digest else []))
+    engine = simulate(config, blocks, invariants, *([trace] if args.digest else []))
     wall = time.perf_counter() - started
 
     final = blocks.final()

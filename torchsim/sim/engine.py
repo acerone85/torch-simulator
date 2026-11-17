@@ -11,19 +11,29 @@ from __future__ import annotations
 
 import heapq
 from collections.abc import Callable, Sequence
+from typing import Protocol
 
 from torchsim.fhs import EnteredView
-from torchsim.node import Deliver, Input, Node, Start, Timeout
+from torchsim.node import Deliver, Input, Output, Start, Timeout
 from torchsim.pacemaker import Pacemaker
 from torchsim.sim.network import Network
 from torchsim.sim.observer import Observer
 from torchsim.types import Broadcast, Message, Send, ValidatorId
 
 
+class Process(Protocol):
+    """What the engine drives: a node, or a fault behaviour wrapped around one."""
+
+    @property
+    def me(self) -> ValidatorId: ...
+
+    def handle(self, now: float, inp: Input) -> list[Output]: ...
+
+
 class Engine:
     def __init__(
         self,
-        nodes: Sequence[Node],
+        nodes: Sequence[Process],
         network: Network,
         pacemaker: Callable[[], Pacemaker],
         observers: Sequence[Observer] = (),

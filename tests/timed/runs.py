@@ -9,7 +9,7 @@ from torchsim.fhs import EnteredView
 from torchsim.node import Input, Output
 from torchsim.run import Config, simulate
 from torchsim.sim.engine import Engine
-from torchsim.sim.observer import Blocks, Trace
+from torchsim.sim.observer import Blocks, Invariants, Trace
 from torchsim.types import ValidatorId
 
 
@@ -34,5 +34,7 @@ class Steps:
 
 
 def run(config: Config) -> tuple[Engine, Blocks, Trace, Steps]:
+    """Run `config` with the invariants of §9 on: a violation fails the test."""
     blocks, trace, steps = Blocks(GENESIS, config.rules), Trace(), Steps()
-    return simulate(config, blocks, trace, steps), blocks, trace, steps
+    invariants = Invariants(GENESIS, config.rules)
+    return simulate(config, blocks, trace, steps, invariants), blocks, trace, steps
