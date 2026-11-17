@@ -1,0 +1,118 @@
+"""One timed run from a config.
+
+    uv run python -m torchsim.run --protocol torch --n 4 --minlen 4 --views 50
+"""
+
+from __future__ import annotations
+
+import argparse
+import time
+from collections.abc import Sequence
+from dataclasses import dataclass
+
+from torchsim.chain import GENESIS
+from torchsim.gamma import Committee, PoolGamma
+from torchsim.node import static_node, torch_node
+from torchsim.pacemaker import BackoffPacemaker
+from torchsim.rules import INFINITY, Rules
+from torchsim.sim.engine import Engine
+from torchsim.sim.network import ConstantDelay, Network
+from torchsim.sim.observer import Blocks, Observer, Trace
+from torchsim.sim.workload import Workload
+
+
+@dataclass(frozen=True, slots=True)
+class Config:
+    """`protocol` is "torch" or "b0", static FHS. A committee has `n` members. Torch rotates
+    over `pools` disjoint pools of n validators, all of which run the overlay; b0 has one
+    committee and ignores `minlen` and `pools`. Times are in one unit, that of `delta`."""
+
+    protocol: str
+    n: int
+    minlen: float = INFINITY
+    pools: int = 2
+    delta: float = 1.0
+    tau: float = 8.0
+    beta: float = 2.0
+    cap: float = 512.0
+    rate: float = INFINITY
+    capacity: int = 100
+    until: float = 100.0
+
+    @property
+    def rules(self) -> Rules:
+        return Rules(minlen=self.minlen if self.protocol == "torch" else INFINITY)
+
+
+def build(config: Config, observers: Sequence[Observer] = ()) -> Engine:
+    workload = Workload(config.rate, config.capacity)
+    n = config.n
+    match config.protocol:
+        case "b0":
+            committee = Committee(tuple(range(n)))
+            nodes = [static_node(me, committee, payload=workload.payload) for me in committee.members]
+        case "torch":
+            pools = tuple(Committee(tuple(range(j * n, (j + 1) * n))) for j in range(config.pools))
+            gamma = PoolGamma(pools)
+            nodes = [
+                torch_node(me, GENESIS, config.rules, gamma, payload=workload.payload)
+                for pool in pools
+                for me in pool.members
+            ]
+        case _:
+            raise ValueError(f"unknown protocol {config.protocol!r}")
+
+    def pacemaker() -> BackoffPacemaker:
+        return BackoffPacemaker(config.tau, config.beta, config.cap)
+
+    return Engine(nodes, Network(ConstantDelay(config.delta)), pacemaker, observers)
+
+
+def simulate(config: Config, *observers: Observer) -> Engine:
+    """Run `config` to its end and return the engine."""
+    engine = build(config, observers)
+    engine.run(config.until)
+    return engine
+
+
+def main(argv: Sequence[str] | None = None) -> None:
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("--protocol", choices=("torch", "b0"), required=True)
+    parser.add_argument("--n", type=int, required=True, help="committee size")
+    parser.add_argument("--minlen", type=int, help="M; no handoffs if omitted")
+    parser.add_argument("--pools", type=int, default=2)
+    parser.add_argument("--tau", type=float, default=8.0, help="base timer, in delta")
+    parser.add_argument("--rate", type=float, default=INFINITY, help="transactions per delta")
+    parser.add_argument("--capacity", type=int, default=100, help="transactions per block")
+    parser.add_argument("--views", type=int, required=True, help="run for this many good views")
+    parser.add_argument("--digest", action="store_true", help="print a digest of the full trace")
+    args = parser.parse_args(argv)
+
+    config = Config(
+        protocol=args.protocol,
+        n=args.n,
+        minlen=INFINITY if args.minlen is None else args.minlen,
+        pools=args.pools,
+        tau=args.tau,
+        rate=args.rate,
+        capacity=args.capacity,
+        until=2.0 * args.views,  # a good view lasts 2 delta
+    )
+    blocks, trace = Blocks(GENESIS, config.rules), Trace()
+    started = time.perf_counter()
+    engine = simulate(config, blocks, *([trace] if args.digest else []))
+    wall = time.perf_counter() - started
+
+    final = blocks.final()
+    print(f"nodes       {len(engine.nodes)}")
+    print(f"steps       {engine.steps}  ({wall:.2f} s, {engine.steps / wall:,.0f} per second)")
+    print(f"messages    {dict(sorted(engine.network.sent.items()))}")
+    print(f"blocks      {len(blocks.records)} proposed, {len(final)} final")
+    print(f"epochs      {1 + max((r.src for r in final), default=0)}")
+    print(f"payload     {sum(r.payload for r in final)} transactions final")
+    if args.digest:
+        print(f"trace       {trace.digest()}")
+
+
+if __name__ == "__main__":
+    main()
