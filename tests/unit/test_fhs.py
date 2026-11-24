@@ -219,6 +219,23 @@ def test_the_next_leader_forms_the_aggqc_at_the_quorum() -> None:
     assert [other.on_newview(nv) for nv in nvs] == [None] * 3
 
 
+def test_aggregator_reconsiders_aggqc_when_a_later_newview_carries_a_higher_qc() -> None:
+    """Appendix D, Lemma lem:sync-recovery-proposal: a later NewView with a higher QC
+    produces a new AggQC selecting the 2f + 1 greatest carried QCs."""
+    t = tree()
+    b1 = extend(t, t.root, 1)
+    agg = Aggregator(C.leader(4), t, committees(t))
+    # First quorum carries only the root QC.
+    assert agg.on_newview(NewView(3, t.root_qc(), 0)) is None
+    assert agg.on_newview(NewView(3, t.root_qc(), 1)) is None
+    first = agg.on_newview(NewView(3, t.root_qc(), 2))
+    assert first is not None and t.qc_of(first) == t.root_qc()
+    # Fourth NewView carries the higher QC for B1: aggregator reconsiders and emits a new AggQC.
+    better = agg.on_newview(NewView(3, qc(t, b1), 3))
+    assert better is not None and t.qc_of(better) == qc(t, b1)
+    assert len(better.newviews) == C.quorum
+
+
 def test_aggqc_verification() -> None:
     t = tree()
     b1 = extend(t, t.root, 1)

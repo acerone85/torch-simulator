@@ -29,7 +29,8 @@ torchsim/
   torch.py        Algorithm 2 (overlay) and Algorithm 3 (SafeProposal, TryFinalise)
   gamma.py        Γ and leader schedules (Def. 2)
   rules.py        Rules: M and the payload policy
-  pacemaker.py    timer policy behind the synchroniser interface
+  pacemaker.py    timer policy and ArmTimer behind the synchroniser interface
+  sync.py         quorum-gated IntentSynchroniser (view-change intents, echo, slow attempt timer)
   node.py         Node = overlay + aggregator; handle(now, input) -> outputs
   sim/
     engine.py     event queue, clock and timers (timed driver)
@@ -259,18 +260,24 @@ v+2.
 The interface is the one the paper's Appendix D states: the instance performs QC-driven catch-up itself
 (Algorithm 1's common handler), and the pacemaker only chooses timer durations.
 
-- **Default:** `BackoffPacemaker(τ, β = 2, cap)`. The timer of view v is armed on entering v
-  with duration τ·β^k, where k counts the consecutive views this instance has left by timeout;
-  k returns to 0 when the instance enters a view on a certificate for the preceding view. Each
-  active instance has its own pacemaker state. τ = 8δ and the cap is 64τ, the same for every
-  protocol. The reason for 8δ is a property of the handoff. Once its members have voted for
-  the attempt, the old
-  instance receives nothing until the stop certificate, because the incoming committee's
-  blocks are routed to the new instance. With constant delays the certificate arrives 7δ after
-  the attempt's proposer entered its view. A shorter timer makes the old committee time out
-  and propose a sibling of the attempt in every clean handoff, in Torch and in B1.
-- **Alternative:** a rule in which a validator announces its intent to leave a view and leaves
-  on a quorum of intents. It is written only if M3 fails with the default.
+- **Default (adopted at M3):** `IntentSynchroniser` (`sync.py`), implementing quorum-gated
+  view-change intents per committee:
+  - A member holding view v of epoch e for τ·β^k (capped at `cap`, reset to k = 0 on
+    certificate-driven entry or voting on a valid proposal) sends `Intent(e, v + 1)` to every
+    member of C_e. After voting for a transition attempt the timer runs for `slow = 3τ`
+    (so the old committee gives the incoming committee room to complete its handoff without
+    spurious retries).
+  - A member calls the instance's `on_timeout` only when it holds intents for ≥ w from a
+    quorum (2f + 1) of C_e with w > curView[e], stepping up to w.
+  - Upon seeing f + 1 intents for ≥ w above curView[e] and its own last sent intent, a member
+    immediately echoes `Intent(e, w)` to C_e. Intents arriving before I[e] activates are
+    buffered and applied on activation.
+- **Alternative (unsynchronised baseline, kept for tests):** `BackoffPacemaker(τ, β = 2, cap)`
+  with private timers (`sync="backoff"`). Tested at M3: private exponential backoff without a
+  quorum gate permanently livelocks under p = 0.2 (29/30 seeds in Torch `withhold` at n = 4,
+  9/10 in static FHS B0 at n = 16) once view-separated subsets both hit `cap`. The intent
+  synchroniser eliminates view drift and passes 1 000 consecutive handoffs across B0, B1 and
+  Torch under both failure forms and jitter.
 
 ## 8. Workload
 
@@ -391,7 +398,7 @@ Each step has a completion test and starts when the previous one passes.
 | M1.4 | remaining replays | App. A prefix with Fig. 1(b), and Fig. 1(c), replay exactly; a schedule in which the source-epoch discard decides the outcome replays, and fails with the rule removed | yes |
 | M1.5 | timed driver, network with constant δ, pacemaker, workload | on the happy path a block is final two views after its proposal, and B0 finalises one block per view; Torch with `minlen = ∞` matches B0; two runs with different `PYTHONHASHSEED` give identical traces; one n = 256 run is timed | yes |
 | M2 | B1 policy, faults, observer, invariants, `PoolGamma` | invariants hold on random schedules at n = 4 with M = 3 and M = 4; B1 shows one payload-free view per handoff | yes |
-| M3 | watchdog, liveness configs | after GST, 1 000 consecutive handoffs with disjoint rotation all complete within a bounded number of views, with p = 0 and with p = 0.2 | |
+| M3 | watchdog, intent synchroniser, AggQC reconsideration, liveness tests | after GST, 1 000 consecutive handoffs with disjoint rotation all complete within a bounded number of views, with p = 0 and with p = 0.2 | yes |
 | M4 | region delay model, sweep runner, experiment configs | the measurements agree with the analytic predictions | |
 | M5 | figure scripts, a README mapping paper rules to functions | every figure regenerates with one `make` target | |
 | M6 | per item: its `Rules` switch, a table-driven leader schedule, script steps signed by corrupted nodes | the App. B replay for that item gives the fork or stall the paper claims | |

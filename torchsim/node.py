@@ -14,12 +14,14 @@ from torchsim import fhs, torch
 from torchsim.chain import GENESIS, Anchor, Tree
 from torchsim.fhs import Aggregator, EnteredView, Event, Instance, Payload, Update
 from torchsim.gamma import Committee, Committees, Gamma, PoolGamma
+from torchsim.pacemaker import ArmTimer
 from torchsim.rules import INFINITY, Rules
 from torchsim.types import (
     QC,
     AggQC,
     Block,
     Digest,
+    Intent,
     Message,
     NewView,
     Propose,
@@ -76,7 +78,7 @@ class Dropped:
     reason: str
 
 
-type Output = torch.Output | FormedQC | FormedAggQC | Parked | Dropped
+type Output = torch.Output | FormedQC | FormedAggQC | Parked | Dropped | ArmTimer
 
 
 class Router(Protocol):
@@ -87,6 +89,8 @@ class Router(Protocol):
     def route(self, now: float, ev: Event) -> Sequence[Output]: ...
 
     def timeout(self, epoch: int, view: int) -> Sequence[Output]: ...
+
+    def committee(self, epoch: int) -> Committee | None: ...
 
     @property
     def last_finalised(self) -> Digest | None: ...
@@ -126,6 +130,8 @@ class Node:
                 return self._formed_qc(now, self.aggregator.on_vote(msg))
             case NewView():
                 return self._on_newview(now, msg)
+            case Intent():
+                return []
 
     def _on_propose(self, now: float, msg: Propose, block: Block) -> list[Output]:
         if block.digest in self.tree:
@@ -182,6 +188,7 @@ class Direct:
 
     def __init__(self, me: ValidatorId, tree: Tree, committee: Committee, payload: Payload) -> None:
         self._tree = tree
+        self._committee = committee
         self.instance = Instance(
             me=me,
             epoch=tree.tgt(tree.root),
@@ -204,6 +211,9 @@ class Direct:
 
     def timeout(self, epoch: int, view: int) -> list[fhs.Output]:
         return self.instance.on_timeout(view)
+
+    def committee(self, epoch: int) -> Committee | None:
+        return self._committee if epoch == self.instance.epoch else None
 
     @property
     def last_finalised(self) -> Digest | None:

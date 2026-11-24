@@ -9,17 +9,21 @@ import argparse
 import time
 from collections.abc import Sequence
 from dataclasses import dataclass
+from typing import Literal
 
 from torchsim.chain import GENESIS
 from torchsim.gamma import Committee, PoolGamma
 from torchsim.node import Node, static_node, torch_node
 from torchsim.pacemaker import BackoffPacemaker
 from torchsim.rules import INFINITY, Rules
-from torchsim.sim.engine import Engine, Process
+from torchsim.sim.engine import Engine
 from torchsim.sim.faults import FailedLeader, Form, failed_views
 from torchsim.sim.network import ConstantDelay, DelayModel, JitterDelay, Network
 from torchsim.sim.observer import Blocks, Invariants, Observer, Trace
 from torchsim.sim.workload import Workload
+from torchsim.sync import IntentSynchroniser, Process
+
+type SyncMode = Literal["intent", "backoff"]
 
 
 @dataclass(frozen=True, slots=True)
@@ -31,7 +35,8 @@ class Config:
 
     `seed` keys the common random numbers. Each view fails with probability `p`, in the form
     `failure` (design §5). With `jitter`, a link delay is drawn in (0, delta] instead of the
-    constant delta."""
+    constant delta. `sync` selects the quorum-gated intent synchroniser ("intent", default)
+    or private exponential-backoff timers ("backoff")."""
 
     protocol: str
     n: int
@@ -39,6 +44,7 @@ class Config:
     pools: int = 2
     delta: float = 1.0
     tau: float = 8.0
+    slow: float | None = None
     beta: float = 2.0
     cap: float = 512.0
     rate: float = INFINITY
@@ -48,6 +54,7 @@ class Config:
     p: float = 0.0
     failure: Form = "withhold"
     jitter: bool = False
+    sync: SyncMode = "intent"
 
     @property
     def rules(self) -> Rules:
@@ -90,6 +97,14 @@ def build(config: Config, observers: Sequence[Observer] = ()) -> Engine:
         processes = [FailedLeader(node, fails, config.failure) for node in nodes]
 
     delay: DelayModel = JitterDelay(config.delta, config.seed) if config.jitter else ConstantDelay(config.delta)
+
+    if config.sync == "intent":
+        slow = 3.0 * config.tau if config.slow is None else config.slow
+        processes = [
+            IntentSynchroniser(proc, node, tau=config.tau, slow=slow, beta=config.beta, cap=config.cap)
+            for proc, node in zip(processes, nodes, strict=True)
+        ]
+        return Engine(processes, Network(delay), None, observers)
 
     def pacemaker() -> BackoffPacemaker:
         return BackoffPacemaker(config.tau, config.beta, config.cap)

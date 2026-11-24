@@ -13,11 +13,12 @@ from dataclasses import dataclass, fields, is_dataclass
 from typing import NoReturn, Protocol
 
 from torchsim.chain import Anchor, Tree, snapshot_height
-from torchsim.fhs import Finalised, Instance
+from collections import deque
+from torchsim.fhs import EnteredView, Finalised, Instance
 from torchsim.gamma import Committee
 from torchsim.node import Deliver, Direct, FormedQC, Input, Node, Output
 from torchsim.rules import Rules
-from torchsim.torch import Activated, Overlay
+from torchsim.torch import Activated, Completed, Overlay
 from torchsim.types import QC, Block, Broadcast, Digest, Propose, ValidatorId
 
 
@@ -248,3 +249,98 @@ def _instances(node: Node) -> tuple[Instance, ...]:
             return (direct.instance,)
         case _:
             return ()
+
+
+# ---------------------------------------------------------------------------- liveness watchdog
+
+
+class LivenessStall(AssertionError):
+    """A run failed to advance finality or complete a handoff within its bound after GST."""
+
+    def __init__(self, message: str, history: tuple[tuple[float, ValidatorId, object], ...]) -> None:
+        super().__init__(message)
+        self.history = history
+
+
+class Watchdog:
+    """Liveness watchdog (design §9).
+
+    After `gst`, checks that finality (and handoffs, when minlen is finite) keep advancing
+    within `max_views` views and, optionally, within `max_silence` simulated time. On a
+    stall, raises `LivenessStall` carrying the trace from the latest snapshot onwards.
+    """
+
+    def __init__(
+        self,
+        root: Anchor,
+        rules: Rules,
+        *,
+        max_views: int,
+        gst: float = 0.0,
+        max_silence: float | None = None,
+        history_limit: int = 500,
+    ) -> None:
+        self._tree = Tree(root, rules)
+        self.max_views = max_views
+        self.gst = gst
+        self.max_silence = max_silence
+        self._last_final_height = root.height
+        self._last_final_view = root.block.view
+        self._last_final_time = 0.0
+        self._max_epoch_final = -1
+        self._completed_epochs: set[int] = set()
+        self._history: deque[tuple[float, ValidatorId, Output]] = deque(maxlen=history_limit)
+
+    def step(self, now: float, node: ValidatorId, inp: Input, outputs: Sequence[Output]) -> None:
+        for output in outputs:
+            match output:
+                case Broadcast(Propose(block)):
+                    if block.digest not in self._tree:
+                        self._tree.add(block)
+                case Finalised(_, digest):
+                    h = self._tree.height(digest)
+                    if h > self._last_final_height:
+                        self._last_final_height = h
+                        self._last_final_view = max(self._last_final_view, self._tree.view(digest))
+                        self._last_final_time = now
+                        self._max_epoch_final = max(self._max_epoch_final, self._tree.src(digest))
+                        self._history.clear()
+                case Completed(epoch):
+                    self._completed_epochs.add(epoch)
+                case EnteredView(epoch, view, _):
+                    if now >= self.gst and view - self._last_final_view > self.max_views:
+                        self._stall(
+                            now,
+                            f"epoch {epoch} reached view {view} while last finalised view is "
+                            f"{self._last_final_view} (bound {self.max_views})",
+                        )
+                case _:
+                    pass
+            if now >= self.gst:
+                self._history.append((now, node, output))
+
+        if now >= self.gst and self.max_silence is not None:
+            baseline = max(self.gst, self._last_final_time)
+            if now - baseline > self.max_silence:
+                self._stall(
+                    now,
+                    f"no finality progress for {now - baseline:.1f} time units "
+                    f"(bound {self.max_silence}, last finalised height {self._last_final_height} "
+                    f"at view {self._last_final_view})",
+                )
+
+    def check_end(self, now: float) -> None:
+        """Verify at the end of a run that finality did not silently stall before `now`."""
+        if now >= self.gst and self.max_silence is not None:
+            baseline = max(self.gst, self._last_final_time)
+            if now - baseline > self.max_silence:
+                self._stall(
+                    now,
+                    f"run ended at t={now:.1f} with no finality since t={self._last_final_time:.1f} "
+                    f"(bound {self.max_silence}, last finalised height {self._last_final_height})",
+                )
+
+    def _stall(self, now: float, reason: str) -> NoReturn:
+        canon = tuple((t, n, canonical(ev)) for t, n, ev in self._history)
+        tail = "\n".join(f"  t={t:.2f} n={n} {ev}" for t, n, ev in canon[-20:])
+        raise LivenessStall(f"liveness stall at t={now:.2f}: {reason}\nrecent events:\n{tail}", canon)

@@ -117,7 +117,16 @@ class Vote:
     sender: ValidatorId
 
 
-type Message = Propose | Vote | NewView
+@dataclass(frozen=True, slots=True)
+class Intent:
+    """Intent_i(e, v): the sender wants epoch e to advance to at least view v."""
+
+    epoch: int
+    view: int
+    sender: ValidatorId
+
+
+type Message = Propose | Vote | NewView | Intent
 
 
 @dataclass(frozen=True, slots=True)

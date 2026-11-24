@@ -263,7 +263,8 @@ class Aggregator:
         self._certified: set[Digest] = set()
         # NewViews by (target epoch of the carried QC, view), then by sender.
         self._newviews: dict[tuple[int, int], dict[ValidatorId, NewView]] = {}
-        self._aggregated: set[tuple[int, int]] = set()
+        # Greatest carried-QC key already aggregated for (target epoch, view).
+        self._best_agg: dict[tuple[int, int], tuple[int, int]] = {}
 
     # --- verification
 
@@ -359,20 +360,33 @@ class Aggregator:
     # --- NewViews
 
     def on_newview(self, nv: NewView) -> AggQC | None:
-        """Count a valid NewView for view v. Returns the AggQC if it completes a quorum and
-        this node is Leader(v + 1)."""
+        """Count a valid NewView for view v. Returns an AggQC once a quorum is held and this
+        node is Leader(v + 1), and reconsiders aggregation if a later NewView raises the
+        greatest carried QC (Appendix D, Lemma lem:sync-recovery-proposal)."""
         committee = self._committees.of_target(nv.qc.digest)
         assert committee is not None
         if self._me != committee.leader(nv.view + 1):
             return None
         key = (self._tree.tgt(nv.qc.digest), nv.view)
-        if key in self._aggregated:
-            return None
         bucket = self._newviews.setdefault(key, {})
-        bucket.setdefault(nv.sender, nv)
+        if nv.sender in bucket:
+            return None
+        bucket[nv.sender] = nv
         if len(bucket) < committee.quorum:
             return None
-        # formAggQC, once, from the first 2f + 1 valid NewViews.
-        self._aggregated.add(key)
-        del self._newviews[key]
-        return AggQC(nv.view, tuple(bucket.values()))
+        if len(bucket) == committee.quorum:
+            selected = tuple(bucket.values())
+        else:
+            selected = tuple(
+                sorted(
+                    bucket.values(),
+                    key=lambda m: (self._tree.qc_key(m.qc), -m.sender),
+                    reverse=True,
+                )[: committee.quorum]
+            )
+        best = max(self._tree.qc_key(m.qc) for m in selected)
+        prev = self._best_agg.get(key)
+        if prev is not None and best <= prev:
+            return None
+        self._best_agg[key] = best
+        return AggQC(nv.view, selected)

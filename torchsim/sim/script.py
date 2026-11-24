@@ -28,6 +28,7 @@ from torchsim.types import (
     Broadcast,
     Digest,
     Message,
+    Intent,
     NewView,
     Propose,
     Send,
@@ -79,6 +80,8 @@ def refers_to(msg: Message) -> tuple[Digest, ...]:
             return (msg.digest,)
         case NewView():
             return (msg.qc.digest,)
+        case Intent():
+            return ()
 
 
 class Script:

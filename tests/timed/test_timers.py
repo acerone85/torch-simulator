@@ -28,8 +28,8 @@ def test_each_instance_has_its_own_backoff() -> None:
 
 
 def test_a_timer_shorter_than_a_view_fires_and_the_chain_still_grows() -> None:
-    # A view needs 2 delta and the timer runs for 1.5.
-    _, blocks, _, steps = run(Config("b0", n=4, tau=1.5, until=200.0))
+    # A view needs 2 delta and the timer runs for 1.5 (testing BackoffPacemaker directly).
+    _, blocks, _, steps = run(Config("b0", n=4, tau=1.5, until=200.0, sync="backoff"))
     nodes = [0, 1, 2, 3]
 
     # Every node leaves view 1 at 1.5 and sets the timer of view 2 to 3.

@@ -10,7 +10,7 @@ from torchsim.node import torch_node
 from torchsim.rules import Rules
 from torchsim.sim.script import Script
 from torchsim.torch import Overlay
-from torchsim.types import AggQC, Block, Message, NewView, Propose, ValidatorId, Vote
+from torchsim.types import AggQC, Block, Intent, Message, NewView, Propose, ValidatorId, Vote
 
 
 def script(nodes: tuple[ValidatorId, ...], gamma: Gamma) -> Script:
@@ -72,6 +72,8 @@ class Added:
                 return f"votes for {self._s.label(msg.digest)}"
             case NewView():
                 return f"NewViews for {msg.view}"
+            case Intent():
+                return f"Intents for ({msg.epoch}, {msg.view})"
 
 
 def steps(s: Script, note: object) -> set[ValidatorId]:

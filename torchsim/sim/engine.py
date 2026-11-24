@@ -15,19 +15,11 @@ from typing import Protocol
 
 from torchsim.fhs import EnteredView
 from torchsim.node import Deliver, Input, Output, Start, Timeout
-from torchsim.pacemaker import Pacemaker
+from torchsim.pacemaker import ArmTimer, Pacemaker
 from torchsim.sim.network import Network
 from torchsim.sim.observer import Observer
+from torchsim.sync import Process
 from torchsim.types import Broadcast, Message, Send, ValidatorId
-
-
-class Process(Protocol):
-    """What the engine drives: a node, or a fault behaviour wrapped around one."""
-
-    @property
-    def me(self) -> ValidatorId: ...
-
-    def handle(self, now: float, inp: Input) -> list[Output]: ...
 
 
 class Engine:
@@ -35,7 +27,7 @@ class Engine:
         self,
         nodes: Sequence[Process],
         network: Network,
-        pacemaker: Callable[[], Pacemaker],
+        pacemaker: Callable[[], Pacemaker] | None,
         observers: Sequence[Observer] = (),
     ) -> None:
         self.nodes = {node.me: node for node in nodes}
@@ -43,7 +35,7 @@ class Engine:
         self.now = 0.0
         self.steps = 0  # inputs handled
         self._order = sorted(self.nodes)
-        self._pacemakers = {me: pacemaker() for me in self._order}
+        self._pacemakers = None if pacemaker is None else {me: pacemaker() for me in self._order}
         self._observers = tuple(observers)
         self._queue: list[tuple[float, int, ValidatorId, Input]] = []
         self._seq = 0
@@ -54,6 +46,13 @@ class Engine:
         """Handle every input due at or before `until`."""
         queue = self._queue
         while queue and queue[0][0] <= until:
+            self.now, _, me, inp = heapq.heappop(queue)
+            self._handle(me, inp)
+
+    def run_until(self, stop: Callable[[], bool], *, limit: float) -> None:
+        """Handle inputs until `stop()` returns true or the clock passes `limit`."""
+        queue = self._queue
+        while queue and queue[0][0] <= limit and not stop():
             self.now, _, me, inp = heapq.heappop(queue)
             self._handle(me, inp)
 
@@ -76,7 +75,9 @@ class Engine:
                     for to in self._order:
                         if to != me:
                             self._send(me, to, msg)
-                case EnteredView(epoch, view):
+                case ArmTimer(epoch, view, after):
+                    self._push(self.now + after, me, Timeout(epoch, view))
+                case EnteredView(epoch, view) if self._pacemakers is not None:
                     after = self._pacemakers[me].duration(output)
                     self._push(self.now + after, me, Timeout(epoch, view))
                 case _:

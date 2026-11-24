@@ -47,17 +47,19 @@ class FailedLeader:
         self.me = node.me
         self._fails = fails
         self._form = form
-        self._led: set[int] = set()  # failed views this node proposed in
+        self._led: set[tuple[int, int]] = set()  # failed (epoch, view) this node proposed in
 
     def handle(self, now: float, inp: Input) -> list[Output]:
         return [out for out in self.node.handle(now, inp) if not self._discard(out)]
 
     def _discard(self, output: Output) -> bool:
         match output:
-            case Broadcast(Propose(block)) if self._fails(block.view):
-                self._led.add(block.view)
+            case Broadcast(Propose(block)) if self._fails(block.view) and block.justif is not None:
+                epoch = self.node.tree.tgt(self.node.tree.qc_of(block.justif).digest)
+                self._led.add((epoch, block.view))
                 return True
-            case Send(_, NewView(view=view)) if self._form == "mute" and view in self._led:
-                return True
+            case Send(_, NewView(view=view, qc=qc)) if self._form == "mute":
+                epoch = self.node.tree.tgt(qc.digest)
+                return (epoch, view) in self._led
             case _:
                 return False

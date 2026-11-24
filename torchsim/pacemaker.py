@@ -7,10 +7,20 @@ keeps separate state for each of its instances.
 
 from __future__ import annotations
 
+from dataclasses import dataclass
 import math
 from typing import Protocol
 
 from torchsim.fhs import EnteredView
+
+
+@dataclass(frozen=True, slots=True)
+class ArmTimer:
+    """A directive for the timed driver: fire Timeout(epoch, view) after `after` units."""
+
+    epoch: int
+    view: int
+    after: float
 
 
 class Pacemaker(Protocol):
