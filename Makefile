@@ -4,7 +4,7 @@ FIGURES ?= figures
 SMOKE_DIR ?= results/smoke
 SMOKE_SEEDS ?= 2
 
-.PHONY: test e1 e2 e3a e5 e3b e4 experiments stretch figures smoke all
+.PHONY: test e1 e2 e3a e5 e3b e4 e7 e8 experiments stretch figures smoke all
 
 test:
 	uv run pytest
@@ -28,12 +28,19 @@ e3b:
 e4:
 	uv run python experiments/run_e4.py --out $(RESULTS)/e4_byzantine
 
+e7:
+	uv run python experiments/run_e7_b3.py --out $(RESULTS)/e7_lookahead --fig-out $(FIGURES)
+
+e8:
+	uv run python experiments/run_e8_load.py --out $(RESULTS)/e8_load --fig-out $(FIGURES)
+
 experiments: e1 e2 e3a e5
 
-stretch: e3b e4
+stretch: e3b e4 e7 e8
 
 figures:
 	uv run python experiments/build_figures.py --results $(RESULTS) --out $(FIGURES)
+	uv run python experiments/build_extended_figures.py --results $(RESULTS) --out $(FIGURES)
 
 smoke:
 	uv run python -m torchsim.sim.sweep experiments/e1_happy.toml --out $(SMOKE_DIR)/e1_happy --workers $(WORKERS) --seeds $(SMOKE_SEEDS)

@@ -41,6 +41,7 @@ torchsim/
     script.py     scripted driver for the replays (honest + Byzantine inject helpers)
     faults.py     behaviours wrapped around an honest node, the failed view among them
     byzantine.py  SilentFault, TargetedFault, worst-case/random/collector-locked placement
+    b3.py         B3(W) lookahead-gated fixed-boundary baseline on the shared FHS core
     crn.py        common random numbers: keyed hashes for failed views and link delays (§5)
     workload.py   arrivals, payload construction
     observer.py   trace records, online invariant checks and liveness watchdog
@@ -49,7 +50,7 @@ torchsim/
     sweep_config.py TOML sweep specification loader and validator
     sweep.py      parallel ProcessPoolExecutor sweep runner and aggregator
   run.py          one run from a config and a seed
-experiments/      TOML configs (E1, E2, E3a, E5), E3b/E4 runners, pgfplots figure builder
+experiments/      TOML configs (E1, E2, E3a, E5), E3b/E4/E7/E8 runners, pgfplots figure builders
 figures/          generated summary CSVs and LNCS pgfplots/booktabs .tex tables & figures
 README.md         standalone artifact guide and rule-to-function correspondence table
 tests/
