@@ -6,6 +6,7 @@ from collections import Counter
 from dataclasses import dataclass
 from typing import Protocol
 
+from torchsim.sim.accounting import MessageAccountant
 from torchsim.sim.crn import u01
 from torchsim.types import Message, ValidatorId
 
@@ -42,12 +43,15 @@ class JitterDelay:
 
 
 class Network:
-    def __init__(self, delay: DelayModel) -> None:
+    def __init__(self, delay: DelayModel, *, accountant: MessageAccountant | None = None) -> None:
         self._delay = delay
+        self.accountant = accountant
         # Messages by type, counted at send. A validator's message to itself is counted.
         self.sent: Counter[str] = Counter()
 
     def send(self, src: ValidatorId, dst: ValidatorId, msg: Message) -> float:
         """Count `msg` and return its delay."""
         self.sent[type(msg).__name__] += 1
+        if self.accountant is not None:
+            self.accountant.record(src, dst, msg)
         return self._delay.sample(src, dst, msg)

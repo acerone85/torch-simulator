@@ -12,18 +12,21 @@ from dataclasses import dataclass
 from typing import Literal
 
 from torchsim.chain import GENESIS
-from torchsim.gamma import Committee, PoolGamma
+from torchsim.gamma import Committee, Gamma, PoolGamma
 from torchsim.node import Node, static_node, torch_node
 from torchsim.pacemaker import BackoffPacemaker
 from torchsim.rules import INFINITY, Rules
+from torchsim.sim.accounting import MessageAccountant, SizeModel
 from torchsim.sim.engine import Engine
 from torchsim.sim.faults import FailedLeader, Form, failed_views
 from torchsim.sim.network import ConstantDelay, DelayModel, JitterDelay, Network
 from torchsim.sim.observer import Blocks, Invariants, Observer, Trace
+from torchsim.sim.wan import aws_8region_delay
 from torchsim.sim.workload import Workload
 from torchsim.sync import IntentSynchroniser, Process
 
 type SyncMode = Literal["intent", "backoff"]
+type DelayKind = Literal["constant", "jitter", "aws8"]
 
 
 @dataclass(frozen=True, slots=True)
@@ -54,6 +57,8 @@ class Config:
     p: float = 0.0
     failure: Form = "withhold"
     jitter: bool = False
+    delay_mode: DelayKind = "constant"
+    jitter_frac: float = 0.1
     sync: SyncMode = "intent"
 
     @property
@@ -67,20 +72,48 @@ class Config:
                 return Rules(minlen=self.minlen)
 
 
-def build(config: Config, observers: Sequence[Observer] = ()) -> Engine:
+def make_gamma(config: Config) -> Gamma:
+    """The committee derivation function for `config`."""
+    n = config.n
+    match config.protocol:
+        case "b0":
+            return PoolGamma((Committee(tuple(range(n))),))
+        case "torch" | "b1":
+            pools = tuple(Committee(tuple(range(j * n, (j + 1) * n))) for j in range(config.pools))
+            return PoolGamma(pools)
+        case _:
+            raise ValueError(f"unknown protocol {config.protocol!r}")
+
+
+def make_delay(config: Config) -> tuple[DelayModel, float]:
+    """Build the configured delay model and return `(model, max_delta)`."""
+    if config.delay_mode == "aws8":
+        wan = aws_8region_delay(config.seed, jitter_frac=config.jitter_frac, pool_size=config.n)
+        return wan, wan.max_delay
+    if config.delay_mode == "jitter" or config.jitter:
+        return JitterDelay(config.delta, config.seed), config.delta
+    return ConstantDelay(config.delta), config.delta
+
+
+def build(
+    config: Config,
+    observers: Sequence[Observer] = (),
+    *,
+    accountant: MessageAccountant | None = None,
+) -> Engine:
     workload = Workload(config.rate, config.capacity)
     n = config.n
+    gamma = make_gamma(config)
     nodes: list[Node]
     match config.protocol:
         case "b0":
             committee = Committee(tuple(range(n)))
             nodes = [static_node(me, committee, payload=workload.payload) for me in committee.members]
         case "torch" | "b1":
-            pools = tuple(Committee(tuple(range(j * n, (j + 1) * n))) for j in range(config.pools))
-            gamma = PoolGamma(pools)
+            assert isinstance(gamma, PoolGamma)
             nodes = [
                 torch_node(me, GENESIS, config.rules, gamma, payload=workload.payload)
-                for pool in pools
+                for pool in gamma.pools
                 for me in pool.members
             ]
         case _:
@@ -96,7 +129,8 @@ def build(config: Config, observers: Sequence[Observer] = ()) -> Engine:
         fails = failed_views(config.seed, config.p)
         processes = [FailedLeader(node, fails, config.failure) for node in nodes]
 
-    delay: DelayModel = JitterDelay(config.delta, config.seed) if config.jitter else ConstantDelay(config.delta)
+    delay, _ = make_delay(config)
+    network = Network(delay, accountant=accountant)
 
     if config.sync == "intent":
         slow = 3.0 * config.tau if config.slow is None else config.slow
@@ -104,12 +138,17 @@ def build(config: Config, observers: Sequence[Observer] = ()) -> Engine:
             IntentSynchroniser(proc, node, tau=config.tau, slow=slow, beta=config.beta, cap=config.cap)
             for proc, node in zip(processes, nodes, strict=True)
         ]
-        return Engine(processes, Network(delay), None, observers)
+        return Engine(processes, network, None, observers)
 
     def pacemaker() -> BackoffPacemaker:
         return BackoffPacemaker(config.tau, config.beta, config.cap)
 
-    return Engine(processes, Network(delay), pacemaker, observers)
+    return Engine(processes, network, pacemaker, observers)
+
+
+def make_accountant(config: Config, size_model: SizeModel | None = None) -> MessageAccountant:
+    """Create a `MessageAccountant` matching `config`."""
+    return MessageAccountant(GENESIS, config.rules, make_gamma(config), config.n, size_model=size_model)
 
 
 def simulate(config: Config, *observers: Observer) -> Engine:

@@ -1,0 +1,13 @@
+# E3(a): Unreliable views at the epoch boundary under withhold and mute leader failures.
+name = "e3a_failures"
+description = "Unreliable views at the epoch boundary under withhold and mute leader failures"
+protocols = ["b0", "b1", "torch"]
+n_values = [16]
+minlen_values = [20]
+p_values = [0.0, 0.05, 0.1, 0.2, 0.3]
+failures = ["withhold", "mute"]
+loads = ["light", "saturated"]
+delay_mode = "aws8"
+seeds = 30
+warmup_handoffs = 5
+measured_handoffs = 30

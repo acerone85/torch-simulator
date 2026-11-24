@@ -1,0 +1,14 @@
+# E1: Boundary profile on the happy path (p = 0) across light and saturated loads.
+name = "e1_happy"
+description = "Boundary profile on the happy path (p = 0) across light and saturated loads"
+protocols = ["b0", "b1", "torch"]
+n_values = [64]
+minlen_values = [100]
+p_values = [0.0]
+failures = ["withhold"]
+loads = ["light", "saturated"]
+delay_mode = "aws8"
+seeds = 30
+warmup_handoffs = 5
+measured_handoffs = 50
+window = 20

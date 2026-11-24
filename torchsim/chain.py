@@ -80,6 +80,7 @@ class _Entry:
     height: int
     src: int
     cum: int
+    up: tuple[Digest, ...]  # binary-lifting ancestors at distances 2^0, 2^1, ...
 
 
 class Tree:
@@ -87,7 +88,7 @@ class Tree:
         self.rules = rules
         self.root: Digest = root.block.digest
         self._entries: dict[Digest, _Entry] = {
-            self.root: _Entry(root.block, None, root.height, root.src, 0)
+            self.root: _Entry(root.block, None, root.height, root.src, 0, ())
         }
 
     def __contains__(self, digest: Digest) -> bool:
@@ -169,7 +170,12 @@ class Tree:
         parent = self.qc_of(block.justif).digest
         p = self._entries[parent]
         src = source_epoch(p.block.tgt)
-        self._entries[digest] = _Entry(block, parent, p.height + 1, src, p.cum + block.payload)
+        up: list[Digest] = [parent]
+        k = 0
+        while k < len(self._entries[up[k]].up):
+            up.append(self._entries[up[k]].up[k])
+            k += 1
+        self._entries[digest] = _Entry(block, parent, p.height + 1, src, p.cum + block.payload, tuple(up))
         return digest
 
     # --- Definition 1
@@ -204,8 +210,12 @@ class Tree:
         entry = self._entries[digest]
         if height > entry.height or height < self._entries[self.root].height:
             return None
-        while entry.height > height:
-            assert entry.parent is not None
-            digest = entry.parent
-            entry = self._entries[digest]
+        diff = entry.height - int(height)
+        bit = 0
+        while diff > 0:
+            if diff & 1:
+                digest = entry.up[bit]
+                entry = self._entries[digest]
+            diff >>= 1
+            bit += 1
         return digest

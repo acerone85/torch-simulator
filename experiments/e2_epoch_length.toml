@@ -1,0 +1,14 @@
+# E2: Epoch-length sweep across M in [10, 1000] under p = 0 and p = 0.1.
+name = "e2_epoch_length"
+description = "Epoch-length sweep across M in [10, 1000] at p = 0 and p = 0.1"
+protocols = ["b0", "b1", "torch"]
+n_values = [16]
+minlen_values = [10, 25, 50, 100, 250, 1000]
+p_values = [0.0, 0.1]
+failures = ["withhold"]
+loads = ["saturated"]
+delay_mode = "aws8"
+seeds = 30
+warmup_handoffs = 2
+measured_handoffs = 30
+handoff_budget_views = 5000

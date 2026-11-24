@@ -34,15 +34,21 @@ torchsim/
   node.py         Node = overlay + aggregator; handle(now, input) -> outputs
   sim/
     engine.py     event queue, clock and timers (timed driver)
-    network.py    delay models, GST, proposal dissemination, message accounting
+    network.py    delay models, GST, proposal dissemination, message accounting hook
+    wan.py        8-region AWS CloudPing WAN delay matrix with CRN jitter
+    accounting.py SizeModel and MessageAccountant (Propose/Disseminate/Vote/NewView/Intent, peaks)
     scheduler.py  adversarial rules: hold, delay
     script.py     scripted driver for the replays
     faults.py     behaviours wrapped around an honest node, the failed view among them
     crn.py        common random numbers: keyed hashes for failed views and link delays (§5)
     workload.py   arrivals, payload construction
-    observer.py   trace records and online invariant checks
-  run.py          one run from a config and a seed; sweep across seeds
-experiments/      one TOML config per experiment; analysis and figure scripts
+    observer.py   trace records, online invariant checks and liveness watchdog
+    traces.py     full blocks/handoffs tables, post-hoc submit-to-final latency, CSV/JSON persistence
+    stats.py      bootstrap median CIs and analytic reference formulas
+    sweep_config.py TOML sweep specification loader and validator
+    sweep.py      parallel ProcessPoolExecutor sweep runner and aggregator
+  run.py          one run from a config and a seed
+experiments/      checked-in TOML configs for E1, E2, E3(a), E5
 tests/
   unit/           tag rules, QC order, SafeProposal, TryFinalise
   replay/         Fig. 1(a), App. A prefix + Fig. 1(b), Fig. 1(c), a late second attempt
@@ -384,7 +390,10 @@ adopt or correct them.
 4. **Figures.** The analysis writes small summary CSVs, and the paper draws them with
    pgfplots, so the fonts match and the paper's build needs no Python.
 
-Open: the latency dataset, which is needed for M4 and for nothing before it.
+5. **WAN latency dataset (adopted at M4).** Published 8-region AWS CloudPing inter-region RTT
+   matrix (`wan.py`: `us-east-1`, `us-west-2`, `eu-west-1`, `eu-central-1`, `ap-northeast-1`,
+   `ap-southeast-1`, `ap-south-1`, `sa-east-1`, 1 ms intra-region, ±10 % CRN jitter), with
+   alternating pools mapped identically across regions via `pool_size`.
 
 ## 12. Build order
 
@@ -399,7 +408,7 @@ Each step has a completion test and starts when the previous one passes.
 | M1.5 | timed driver, network with constant δ, pacemaker, workload | on the happy path a block is final two views after its proposal, and B0 finalises one block per view; Torch with `minlen = ∞` matches B0; two runs with different `PYTHONHASHSEED` give identical traces; one n = 256 run is timed | yes |
 | M2 | B1 policy, faults, observer, invariants, `PoolGamma` | invariants hold on random schedules at n = 4 with M = 3 and M = 4; B1 shows one payload-free view per handoff | yes |
 | M3 | watchdog, intent synchroniser, AggQC reconsideration, liveness tests | after GST, 1 000 consecutive handoffs with disjoint rotation all complete within a bounded number of views, with p = 0 and with p = 0.2 | yes |
-| M4 | region delay model, sweep runner, experiment configs | the measurements agree with the analytic predictions | |
+| M4 | region delay model, message/byte accounting, traces/latency, sweep runner, E1/E2/E3(a)/E5 configs | the measurements agree with the analytic predictions (2,895 runs across E1, E2, E3(a), E5 verified) | yes |
 | M5 | figure scripts, a README mapping paper rules to functions | every figure regenerates with one `make` target | |
 | M6 | per item: its `Rules` switch, a table-driven leader schedule, script steps signed by corrupted nodes | the App. B replay for that item gives the fork or stall the paper claims | |
 

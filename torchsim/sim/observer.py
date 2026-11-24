@@ -257,7 +257,9 @@ def _instances(node: Node) -> tuple[Instance, ...]:
 class LivenessStall(AssertionError):
     """A run failed to advance finality or complete a handoff within its bound after GST."""
 
-    def __init__(self, message: str, history: tuple[tuple[float, ValidatorId, object], ...]) -> None:
+    def __init__(
+        self, message: str, history: tuple[tuple[float, ValidatorId, object], ...] = ()
+    ) -> None:
         super().__init__(message)
         self.history = history
 
