@@ -276,3 +276,26 @@ class Script:
 
     def finalised(self, node: ValidatorId) -> Digest | None:
         return self.nodes[node].last_finalised
+
+    # --- Byzantine / injected messages for ablation replays
+
+    def inject(self, frm: ValidatorId, to: ValidatorId, msg: Message, *, name: str | None = None) -> None:
+        """Place a crafted (Byzantine) message from `frm` to `to` directly into the pool."""
+        if to not in self.nodes:
+            raise ScriptError(f"message to {to}, which is not a node of this run")
+        if isinstance(msg, Propose):
+            self.blocks.setdefault(msg.block.digest, msg.block)
+            if name is not None:
+                self.names[msg.block.digest] = name
+        self._seq += 1
+        self.pool.append(Pending(self._seq, frm, to, msg))
+
+    def inject_broadcast(self, frm: ValidatorId, msg: Message, *, name: str | None = None) -> None:
+        """Place a crafted (Byzantine) broadcast from `frm` to every node in the run."""
+        if isinstance(msg, Propose):
+            self.blocks.setdefault(msg.block.digest, msg.block)
+            if name is not None:
+                self.names[msg.block.digest] = name
+        for to in sorted(self.nodes):
+            self._seq += 1
+            self.pool.append(Pending(self._seq, frm, to, msg))

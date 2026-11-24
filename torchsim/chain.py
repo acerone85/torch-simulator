@@ -65,6 +65,11 @@ def snapshot_height(estart: int, minlen: float) -> float:
     return estart + minlen - 2
 
 
+def derivation_snapshot_height(estart: int, rules: Rules) -> float:
+    """Height from which Gamma reads the next committee (estart + M - 2 + snapshot_offset)."""
+    return estart + rules.minlen - 2 + rules.snapshot_offset
+
+
 class UnknownBlock(Exception):
     """A block or certificate refers to blocks the tree does not hold."""
 
@@ -142,7 +147,9 @@ class Tree:
 
     def qc_key(self, qc: QC) -> tuple[int, int]:
         """The order on QCs: lexicographic by source epoch, then view. qc <= qc' iff
-        qc_key(qc) <= qc_key(qc'). Under one epoch it is the view order of FHS."""
+        qc_key(qc) <= qc_key(qc'). Under one epoch (or view_only_qc_order) it is view order."""
+        if self.rules.view_only_qc_order:
+            return (0, qc.view)
         return (self._entries[qc.digest].src, qc.view)
 
     def qc_of(self, j: Justification) -> QC:

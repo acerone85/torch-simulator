@@ -333,10 +333,15 @@ class Aggregator:
 
     def _collects(self, digest: Digest, committee: Committee) -> bool:
         """Who forms the QC for B. For a churn block, Leader(view(B) + 1) of C_src(B). For a
-        transition attempt, every member of C_tgt(B) (boundary fanout)."""
+        transition attempt, every member of C_tgt(B) under boundary fanout, or only the next
+        incoming leader when boundary_fanout is false (T-1c / ablation (g))."""
         if self._tree.is_attempt(digest):
             incoming = self._committees.of_target(digest)
-            return incoming is not None and self._me in incoming
+            if incoming is None:
+                return False
+            if self._tree.rules.boundary_fanout:
+                return self._me in incoming
+            return self._me == incoming.leader(self._tree.view(digest) + 1)
         return self._me == committee.leader(self._tree.view(digest) + 1)
 
     def _count(self, vote: Vote) -> QC | None:

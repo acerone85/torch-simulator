@@ -570,5 +570,7 @@ def test_csv_and_metadata_round_trip(tmp_path: Path) -> None:
     assert loaded["n"] == 4
     assert loaded["minlen"] == 4
     assert loaded["git_sha"] == sha
-    assert loaded["rules"] == {"minlen": 4, "payload_above_snapshot": True}
+    assert loaded["rules"]["minlen"] == 4
+    assert loaded["rules"]["payload_above_snapshot"] is True
+    assert loaded["rules"]["boundary_fanout"] is True
     assert loaded["out_dir"] == str(tmp_path / "nested")

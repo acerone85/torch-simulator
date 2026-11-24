@@ -12,11 +12,27 @@ INFINITY: Final = math.inf
 
 @dataclass(frozen=True, slots=True)
 class Rules:
-    """`minlen` is the paper's M. `payload_above_snapshot` is true in Torch; when false, the
-    blocks of an epoch above its snapshot carry no payload (the finality-gated baseline)."""
+    """Protocol parameters and ablation switches. Defaults match Torch as specified.
+
+    - `minlen`: minimum epoch length M (>= 3, or INFINITY for static FHS).
+    - `payload_above_snapshot`: false in the finality-gated baseline B1.
+    - `boundary_fanout`: false in single-collector variant T-1c (ablation (g)).
+    - `snapshot_offset`: shifts committee-derivation snapshot height (ablation (a): +1).
+    - `epoch_locking`: false lifts epoch locking from SafeProposal (ablation (b)).
+    - `truncation`: false lifts finality truncation from TryFinalise (ablation (d)).
+    - `stop_offset`: relative height in epoch e + 1 that triggers completion (default 1;
+      ablation (e): 0 stops on the first block).
+    - `view_only_qc_order`: true replaces (src, view) QC ordering with view-only (ablation (f)).
+    """
 
     minlen: float
     payload_above_snapshot: bool = True
+    boundary_fanout: bool = True
+    snapshot_offset: int = 0
+    epoch_locking: bool = True
+    truncation: bool = True
+    stop_offset: int = 1
+    view_only_qc_order: bool = False
 
     def __post_init__(self) -> None:
         if self.minlen < 3:

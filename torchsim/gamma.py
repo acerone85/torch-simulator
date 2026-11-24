@@ -5,7 +5,7 @@ from __future__ import annotations
 from abc import ABC, abstractmethod
 from dataclasses import dataclass, field
 
-from torchsim.chain import Tree, snapshot_height
+from torchsim.chain import Tree, derivation_snapshot_height
 from torchsim.types import Digest, ValidatorId
 
 
@@ -13,10 +13,14 @@ from torchsim.types import Digest, ValidatorId
 class Committee:
     """A committee of n = 3f + 1 validators with its leader schedule.
 
-    The schedule is round-robin over the sorted members: Leader(v) = C[(v - 1) mod n].
+    By default the schedule is round-robin over the sorted members:
+    Leader(v) = C[(v - 1) mod n]. Optional `leader_schedule` and `leader_offset` support
+    custom periodic leader rotations (used in ablation replays).
     """
 
     members: tuple[ValidatorId, ...]
+    leader_schedule: tuple[ValidatorId, ...] | None = None
+    leader_offset: int = 0
     _set: frozenset[ValidatorId] = field(init=False, repr=False, compare=False)
 
     def __post_init__(self) -> None:
@@ -24,7 +28,13 @@ class Committee:
             raise ValueError("members must be sorted and distinct")
         if len(self.members) % 3 != 1:
             raise ValueError("a committee has n = 3f + 1 members")
-        object.__setattr__(self, "_set", frozenset(self.members))
+        member_set = frozenset(self.members)
+        if self.leader_schedule is not None:
+            if not self.leader_schedule:
+                raise ValueError("leader_schedule must be non-empty")
+            if any(v not in member_set for v in self.leader_schedule):
+                raise ValueError("every entry of leader_schedule must be in members")
+        object.__setattr__(self, "_set", member_set)
 
     @property
     def n(self) -> int:
@@ -39,7 +49,8 @@ class Committee:
         return 2 * self.f + 1
 
     def leader(self, view: int) -> ValidatorId:
-        return self.members[(view - 1) % self.n]
+        sched = self.members if self.leader_schedule is None else self.leader_schedule
+        return sched[(view - 1 - self.leader_offset) % len(sched)]
 
     def __contains__(self, validator: ValidatorId) -> bool:
         return validator in self._set
@@ -68,7 +79,7 @@ class Gamma(ABC):
             return self.fixed(epoch)
         if tree.src(at) < epoch - 1:
             return None
-        height = snapshot_height(tree.estart(at), tree.rules.minlen)
+        height = derivation_snapshot_height(tree.estart(at), tree.rules)
         if height > tree.height(at):
             return None
         snapshot = tree.ancestor_at(at, height)

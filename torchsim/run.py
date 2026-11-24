@@ -68,6 +68,8 @@ class Config:
                 return Rules(minlen=INFINITY)
             case "b1":
                 return Rules(minlen=self.minlen, payload_above_snapshot=False)
+            case "t-1c":
+                return Rules(minlen=self.minlen, boundary_fanout=False)
             case _:
                 return Rules(minlen=self.minlen)
 
@@ -78,7 +80,7 @@ def make_gamma(config: Config) -> Gamma:
     match config.protocol:
         case "b0":
             return PoolGamma((Committee(tuple(range(n))),))
-        case "torch" | "b1":
+        case "torch" | "b1" | "t-1c":
             pools = tuple(Committee(tuple(range(j * n, (j + 1) * n))) for j in range(config.pools))
             return PoolGamma(pools)
         case _:
@@ -109,7 +111,7 @@ def build(
         case "b0":
             committee = Committee(tuple(range(n)))
             nodes = [static_node(me, committee, payload=workload.payload) for me in committee.members]
-        case "torch" | "b1":
+        case "torch" | "b1" | "t-1c":
             assert isinstance(gamma, PoolGamma)
             nodes = [
                 torch_node(me, GENESIS, config.rules, gamma, payload=workload.payload)

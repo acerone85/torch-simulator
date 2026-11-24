@@ -53,7 +53,10 @@ def safe_proposal(inst: Instance, digest: Digest) -> bool:
         fhs.safe_proposal(inst, digest)
         and tree.tags_valid(digest)
         and tree.src(digest) == inst.epoch
-        and tree.src(tree.qc_of(justif).digest) >= tree.src(inst.high_qc.digest)
+        and (
+            not tree.rules.epoch_locking
+            or tree.src(tree.qc_of(justif).digest) >= tree.src(inst.high_qc.digest)
+        )
     )
 
 
@@ -67,6 +70,8 @@ def try_finalise(inst: Instance, digest: Digest) -> Digest | None:
     b = fhs.qc_witness(tree, digest)
     if b is None:
         return None
+    if not tree.rules.truncation:
+        return b
     snapshot = snapshot_height(tree.estart(b), tree.rules.minlen)
     return tree.ancestor_at(b, min(tree.height(b), snapshot))
 
@@ -125,8 +130,11 @@ class Overlay:
         if e not in self._active and e not in self._completed:
             self._activate(e, qc, out)
 
-        # if sourceEpoch(qc) = e and estart(block(qc)) + 1 <= height(block(qc))   (stop condition)
-        if tree.src(qc.digest) == e and tree.estart(qc.digest) + 1 <= tree.height(qc.digest):
+        # if sourceEpoch(qc) = e and estart(block(qc)) + stop_offset <= height(block(qc))   (stop condition)
+        if (
+            tree.src(qc.digest) == e
+            and tree.estart(qc.digest) + tree.rules.stop_offset <= tree.height(qc.digest)
+        ):
             self._complete(e - 1, out)
 
         # if I[e] != Completed
@@ -134,7 +142,11 @@ class Overlay:
         if inst is None:
             return out
         # if ev is a QC or an AggQC and sourceEpoch(qc) < sourceEpoch(highQC_e): discard ev
-        if isinstance(ev, QC | AggQC) and tree.src(qc.digest) < tree.src(inst.high_qc.digest):
+        if (
+            not tree.rules.view_only_qc_order
+            and isinstance(ev, QC | AggQC)
+            and tree.src(qc.digest) < tree.src(inst.high_qc.digest)
+        ):
             return out
         # else deliver ev to I[e]
         out += self._forward(e, inst.on_event(now, ev))
@@ -212,7 +224,10 @@ class Overlay:
                 case Send(_, Vote() as vote) if self._tree.is_attempt(vote.digest):
                     incoming = self._committees.of_target(vote.digest)
                     assert incoming is not None
-                    out += [Send(to, vote) for to in incoming.members]
+                    if self._tree.rules.boundary_fanout:
+                        out += [Send(to, vote) for to in incoming.members]
+                    else:
+                        out.append(Send(incoming.leader(vote.view + 1), vote))
                 case _:
                     out.append(output)
         return out
