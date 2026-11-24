@@ -4,10 +4,12 @@
 \centering
 \begin{tikzpicture}
 \begin{groupplot}[
-  group style={group size=2 by 1, horizontal sep=1.1cm},
-  width=0.47\textwidth,
+  group style={group size=2 by 1, horizontal sep=1.35cm},
+  width=0.45\textwidth,
   height=4.3cm,
-  xtick={0,0.05,0.1,0.2,0.3},
+  xtick={0,0.1,0.2,0.3},
+  minor xtick={0.05},
+  xticklabel style={/pgf/number format/fixed},
   xlabel={View-failure probability $p$},
   ymin=0,
   grid=major,
