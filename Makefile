@@ -49,4 +49,4 @@ smoke:
 	uv run python -m torchsim.sim.sweep experiments/e5_overhead.toml --out $(SMOKE_DIR)/e5_overhead --workers $(WORKERS) --seeds 1
 	uv run python experiments/build_figures.py --results $(SMOKE_DIR) --out $(SMOKE_DIR)/figures
 
-all: test experiments figures
+all: test experiments stretch figures

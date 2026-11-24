@@ -377,13 +377,13 @@ def write_e7_figure(
                     )
                     row[f"{pre}_payload_med"] = _fmt_csv(st.handoff_payload_blocks_median, 3)
         else:
-            row["duration_s"] = "nan"
+            row["duration_s"] = ""
             for label in labels:
                 pre = _col_prefix(label)
-                row[f"{pre}_empty_med"] = "nan"
-                row[f"{pre}_empty_err_minus"] = "nan"
-                row[f"{pre}_empty_err_plus"] = "nan"
-                row[f"{pre}_payload_med"] = "nan"
+                row[f"{pre}_empty_med"] = ""
+                row[f"{pre}_empty_err_minus"] = ""
+                row[f"{pre}_empty_err_plus"] = ""
+                row[f"{pre}_payload_med"] = ""
 
         if i < len(fixed_boundary_pareto):
             fp = fixed_boundary_pareto[i]
@@ -394,21 +394,21 @@ def write_e7_figure(
             row["fb_d30_worst_empty"] = _fmt_csv(fp.d30_worst_empty_blocks, 3)
             row["fb_d30_mean_empty"] = _fmt_csv(fp.d30_mean_empty_blocks, 3)
         else:
-            row["fb_exposure_views"] = "nan"
-            row["fb_exposure_s"] = "nan"
-            row["fb_d15_worst_empty"] = "nan"
-            row["fb_d15_mean_empty"] = "nan"
-            row["fb_d30_worst_empty"] = "nan"
-            row["fb_d30_mean_empty"] = "nan"
+            row["fb_exposure_views"] = ""
+            row["fb_exposure_s"] = ""
+            row["fb_d15_worst_empty"] = ""
+            row["fb_d15_mean_empty"] = ""
+            row["fb_d30_worst_empty"] = ""
+            row["fb_d30_mean_empty"] = ""
 
         if i == 0:
             row["torch_exposure_views"] = _fmt_csv(torch_pareto.exposure_views_happy, 2)
             row["torch_d15_worst_empty"] = _fmt_csv(torch_pareto.d15_worst_empty_blocks, 3)
             row["torch_d30_worst_empty"] = _fmt_csv(torch_pareto.d30_worst_empty_blocks, 3)
         else:
-            row["torch_exposure_views"] = "nan"
-            row["torch_d15_worst_empty"] = "nan"
-            row["torch_d30_worst_empty"] = "nan"
+            row["torch_exposure_views"] = ""
+            row["torch_d15_worst_empty"] = ""
+            row["torch_d30_worst_empty"] = ""
 
         csv_rows.append(row)
 

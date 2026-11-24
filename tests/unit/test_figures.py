@@ -458,4 +458,15 @@ def test_build_against_checked_in_results(tmp_path: Path) -> None:
     with (out_dir / "fig_e3a_failures.csv").open("r", encoding="utf-8", newline="") as fh:
         assert [float(r["p"]) for r in csv.DictReader(fh)] == [0.0, 0.05, 0.1, 0.2, 0.3]
     with (out_dir / "table_e5_overhead.csv").open("r", encoding="utf-8", newline="") as fh:
-        assert [int(r["n"]) for r in csv.DictReader(fh)] == [4, 16, 64, 127, 256]
+        e5_checked = {int(r["n"]): r for r in csv.DictReader(fh)}
+    assert sorted(e5_checked) == [4, 16, 64, 127, 256]
+    # Regression guard: digits=0 must preserve integer trailing zeros (not strip 103620 -> 10362).
+    assert int(e5_checked[4]["ordinary_bytes_per_view"]) == 103620
+    assert int(e5_checked[127]["ordinary_bytes_per_view"]) == 3291840
+    # Regression guard: E3(a) snapshot rows are left blank (pooled under ordinary), not duplicated.
+    with (out_dir / "table_e6_shifted.csv").open("r", encoding="utf-8", newline="") as fh:
+        e6_checked = list(csv.DictReader(fh))
+    e3a_snaps = [
+        r for r in e6_checked if r["section"] == "finality_delay" and r["scenario"] != "happy" and r["item"] == "snapshot"
+    ]
+    assert e3a_snaps and all(r["views"] == "" for r in e3a_snaps)

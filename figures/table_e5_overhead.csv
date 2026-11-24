@@ -1,6 +1,6 @@
 n,minlen,ordinary_msgs_measured,ordinary_msgs_analytic,disseminate_msgs_measured,attempt_votes_measured,attempt_votes_analytic,extra_votes_measured,extra_votes_analytic,peak_inbound_ordinary_measured,peak_inbound_ordinary_analytic,peak_inbound_attempt_votes_measured,peak_inbound_attempt_votes_analytic,amortised_extra_per_view_measured,amortised_extra_per_view_analytic,ordinary_bytes_per_view,attempt_vote_bytes_per_attempt
-4,100,8,8,4,16,16,12,12,5,5,4,4,0.12,0.12,10362,1664
+4,100,8,8,4,16,16,12,12,5,5,4,4,0.12,0.12,103620,1664
 16,100,32,32,16,256,256,240,240,17,17,16,16,2.4,2.4,414496,26624
 64,100,128,128,64,4096,4096,4032,4032,65,65,64,64,40.32,40.32,1658368,425984
-127,100,254,254,127,16129,16129,16002,16002,128,128,127,127,160.02,160.02,329184,1677416
+127,100,254,254,127,16129,16129,16002,16002,128,128,127,127,160.02,160.02,3291840,1677416
 256,100,512,512,256,65536,65536,65280,65280,257,257,256,256,652.8,652.8,6639616,6815744

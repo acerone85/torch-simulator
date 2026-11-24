@@ -210,7 +210,9 @@ def _fmt_csv(value: float | int | str | None, digits: int = 6) -> str:
         raise ValueError(f"refusing to emit non-finite value: {value}")
     if value == 0.0:
         return "0"
-    formatted = f"{value:.{digits}f}".rstrip("0").rstrip(".")
+    formatted = f"{value:.{digits}f}"
+    if digits > 0:
+        formatted = formatted.rstrip("0").rstrip(".")
     return "0" if formatted == "-0" else formatted
 
 
@@ -1190,17 +1192,9 @@ def build_table_e6_shifted(
                         br = b_map[proto, "saturated", 0]
                         store[pos] = (br.delay_median, br.delay_ci_low, br.delay_ci_high)
                     else:
-                        st = _find_stat(
-                            idx,
-                            protocol=proto,
-                            n=n_val,
-                            minlen=m_val,
-                            p=p_val,
-                            failure=fail_val,
-                            load="saturated",
-                            metric="ordinary_finality_delay_views",
-                        )
-                        store[pos] = (st.median, st.ci_low, st.ci_high) if st else (None, None, None)
+                        # E3(a) sweeps pool ordinary and snapshot blocks under ordinary_finality_delay_views;
+                        # leave Snapshot blank rather than duplicating Ordinary.
+                        store[pos] = (None, None, None)
                 else:
                     st = _find_stat(
                         idx,
@@ -1353,7 +1347,8 @@ def build_table_e6_shifted(
         "\\begin{table}[t]",
         "\\centering",
         "\\caption{E6 shifted costs derived from E1 and E3(a) traces. "
-        "(a) Finality delay in views by block position (ordinary, snapshot, stretch, attempt, and first new-epoch block). "
+        "(a) Finality delay in views by block position (ordinary, snapshot, stretch, attempt, and first new-epoch block; "
+        "E1 measures snapshot delay separately at offset $0$, while E3(a) pools ordinary and snapshot blocks under Ordinary). "
         "(b) Rotation latency (snapshot to incoming activation) and committee exposure window (snapshot to outgoing retirement) "
         "for Torch, B1, and T-deep (analytically reading the snapshot one epoch earlier, adding $+M$ views of notice/exposure).}",
         "\\label{tab:e6-shifted}",

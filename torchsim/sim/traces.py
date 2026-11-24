@@ -178,12 +178,15 @@ class TraceCollector:
                     entry = self._records.get(qc.digest)
                     if entry is not None and entry.certified_at is None:
                         entry.certified_at = now
-                case Finalised(_, digest):
-                    match inp:
-                        case Deliver(Propose(completing)):
-                            self._on_finalised(now, node, digest, completing.view)
-                        case _:
-                            raise AssertionError("a block is finalised on a proposal")
+                case Finalised(_, digest, by_view):
+                    if by_view >= 0:
+                        self._on_finalised(now, node, digest, by_view)
+                    else:
+                        match inp:
+                            case Deliver(Propose(completing)):
+                                self._on_finalised(now, node, digest, completing.view)
+                            case _:
+                                raise AssertionError("a block is finalised on a proposal")
                 case Activated(epoch):
                     self._activated.setdefault(epoch, {}).setdefault(node, now)
                 case Completed(epoch):

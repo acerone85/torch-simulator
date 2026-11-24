@@ -17,8 +17,8 @@ exposure_window,happy,t_deep,64,100,0,withhold,activation,102,102,102,17.1513,17
 exposure_window,happy,t_deep,64,100,0,withhold,retirement,104,104,104,17.530125,17.530125,17.530125,100
 finality_delay,e3a_withhold_p02,b0,16,20,0.2,withhold,ordinary,2.8614,2.8,2.8947,,,,0
 finality_delay,e3a_withhold_p02,torch,16,20,0.2,withhold,ordinary,2.8426,2.775,2.8722,,,,-0.0188
-finality_delay,e3a_withhold_p02,b0,16,20,0.2,withhold,snapshot,2.8614,2.8,2.8947,,,,0
-finality_delay,e3a_withhold_p02,torch,16,20,0.2,withhold,snapshot,2.8426,2.775,2.8722,,,,-0.0188
+finality_delay,e3a_withhold_p02,b0,16,20,0.2,withhold,snapshot,,,,,,,
+finality_delay,e3a_withhold_p02,torch,16,20,0.2,withhold,snapshot,,,,,,,
 finality_delay,e3a_withhold_p02,b0,16,20,0.2,withhold,stretch,,,,,,,
 finality_delay,e3a_withhold_p02,torch,16,20,0.2,withhold,stretch,5.55,5,6,,,,
 finality_delay,e3a_withhold_p02,b0,16,20,0.2,withhold,attempt,2.8,2.7167,2.8667,,,,0
@@ -33,8 +33,8 @@ exposure_window,e3a_withhold_p02,t_deep,16,20,0.2,withhold,activation,22.8667,22
 exposure_window,e3a_withhold_p02,t_deep,16,20,0.2,withhold,retirement,25.6333,25.6333,25.6333,33.248015,33.248015,33.248015,20
 finality_delay,e3a_mute_p02,b0,16,20,0.2,mute,ordinary,2.9605,2.8947,3.014,,,,0
 finality_delay,e3a_mute_p02,torch,16,20,0.2,mute,ordinary,2.9222,2.862,2.9907,,,,-0.0383
-finality_delay,e3a_mute_p02,b0,16,20,0.2,mute,snapshot,2.9605,2.8947,3.014,,,,0
-finality_delay,e3a_mute_p02,torch,16,20,0.2,mute,snapshot,2.9222,2.862,2.9907,,,,-0.0383
+finality_delay,e3a_mute_p02,b0,16,20,0.2,mute,snapshot,,,,,,,
+finality_delay,e3a_mute_p02,torch,16,20,0.2,mute,snapshot,,,,,,,
 finality_delay,e3a_mute_p02,b0,16,20,0.2,mute,stretch,,,,,,,
 finality_delay,e3a_mute_p02,torch,16,20,0.2,mute,stretch,5,4.5,6.5,,,,
 finality_delay,e3a_mute_p02,b0,16,20,0.2,mute,attempt,2.8667,2.7,3,,,,0

@@ -60,8 +60,8 @@ tests/
   property/       random schedules with the invariants on
 ```
 
-The protocol modules (`types` to `node`) use the standard library only. `numpy` and `pyarrow`
-appear in the trace writer and the analysis. Tooling: `uv` lockfile, `pytest`, `hypothesis`,
+The simulator, trace writers, and analysis scripts use the Python 3.12+ standard library only
+(zero third-party runtime dependencies). Tooling: `uv` lockfile, `pytest`, `hypothesis`,
 strict `mypy` in the test target.
 
 ## 3. Protocol core
@@ -234,10 +234,12 @@ any height, view and tags. For Fig. 1 the anchor is the attempt from epoch 1 (he
   (signature, signer bitmap, digest, payload) with its constants in the config. Messages
   are reported first and bytes second.
 
-**Common random numbers.** Failed views and link delays are drawn from keyed hashes of
-(seed, purpose, view or link, counter), not from one shared generator. Torch, B0 and B1 under
-the same seed therefore face the same failed views and the same delays even though they send
-different messages. This removes most of the between-protocol variance from the comparisons.
+**Common random numbers.** Failed views are drawn from keyed hashes of `(seed, "view", view)`,
+so Torch, B0 and B1 under the same seed experience identical view failures. Link delays are
+drawn from keyed hashes of `(seed, purpose, src, dst, per-link send counter)` rather than one
+shared generator; per-link sequences stay paired while protocols send matching message counts
+on a link and diverge only where handoff traffic differs. This removes most of the
+between-protocol variance from the comparisons.
 
 ## 6. The three protocols
 
@@ -320,8 +322,9 @@ The interface is the one the paper's Appendix D states: the instance performs QC
 
 ## 9. Observer, traces and invariants
 
-The observer sees every output of every node and every send. It writes three tables per run
-(Parquet; JSONL as a debugging option) and a metadata record with the config, seed and git SHA.
+The observer sees every output of every node and every send. Sweep runs write CSV tables
+(`runs.csv`, `summary.csv`, plus boundary-profile and overhead CSVs where applicable) and a
+`metadata.json` record with the config, seed count and git SHA.
 
 | Table | One row per | Main columns |
 |---|---|---|

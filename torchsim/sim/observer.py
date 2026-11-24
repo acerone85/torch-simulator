@@ -98,12 +98,15 @@ class Blocks:
                     record = self.records[qc.digest]
                     if record.certified_at is None:
                         record.certified_at = now
-                case Finalised(_, digest):
-                    match inp:
-                        case Deliver(Propose(completing)):
-                            self._finalised(now, digest, completing.view)
-                        case _:
-                            raise AssertionError("a block is finalised on a proposal")
+                case Finalised(_, digest, by_view):
+                    if by_view >= 0:
+                        self._finalised(now, digest, by_view)
+                    else:
+                        match inp:
+                            case Deliver(Propose(completing)):
+                                self._finalised(now, digest, completing.view)
+                            case _:
+                                raise AssertionError("a block is finalised on a proposal")
                 case _:
                     pass
 
@@ -283,6 +286,7 @@ class Watchdog:
         history_limit: int = 500,
     ) -> None:
         self._tree = Tree(root, rules)
+        self._rules = rules
         self.max_views = max_views
         self.gst = gst
         self.max_silence = max_silence
@@ -290,8 +294,14 @@ class Watchdog:
         self._last_final_view = root.block.view
         self._last_final_time = 0.0
         self._max_epoch_final = -1
+        self._last_handoff_view = root.block.view
         self._completed_epochs: set[int] = set()
         self._history: deque[tuple[float, ValidatorId, Output]] = deque(maxlen=history_limit)
+
+    @property
+    def max_epoch_final(self) -> int:
+        """Highest source epoch with at least one finalised block (-1 before any block finalises)."""
+        return self._max_epoch_final
 
     def step(self, now: float, node: ValidatorId, inp: Input, outputs: Sequence[Output]) -> None:
         for output in outputs:
@@ -305,16 +315,31 @@ class Watchdog:
                         self._last_final_height = h
                         self._last_final_view = max(self._last_final_view, self._tree.view(digest))
                         self._last_final_time = now
-                        self._max_epoch_final = max(self._max_epoch_final, self._tree.src(digest))
+                        src = self._tree.src(digest)
+                        if src > self._max_epoch_final:
+                            self._max_epoch_final = src
+                            self._last_handoff_view = max(self._last_handoff_view, self._last_final_view)
                         self._history.clear()
                 case Completed(epoch):
-                    self._completed_epochs.add(epoch)
+                    if epoch not in self._completed_epochs:
+                        self._completed_epochs.add(epoch)
+                        self._last_handoff_view = max(self._last_handoff_view, self._last_final_view)
                 case EnteredView(epoch, view, _):
                     if now >= self.gst and view - self._last_final_view > self.max_views:
                         self._stall(
                             now,
                             f"epoch {epoch} reached view {view} while last finalised view is "
                             f"{self._last_final_view} (bound {self.max_views})",
+                        )
+                    if (
+                        now >= self.gst
+                        and self._rules.minlen != float("inf")
+                        and view - self._last_handoff_view > self.max_views + int(self._rules.minlen)
+                    ):
+                        self._stall(
+                            now,
+                            f"epoch {epoch} reached view {view} with no handoff completion since "
+                            f"view {self._last_handoff_view} (bound {self.max_views + int(self._rules.minlen)})",
                         )
                 case _:
                     pass

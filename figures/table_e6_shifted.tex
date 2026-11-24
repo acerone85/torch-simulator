@@ -2,7 +2,7 @@
 % Requires \usepackage{booktabs}.
 \begin{table}[t]
 \centering
-\caption{E6 shifted costs derived from E1 and E3(a) traces. (a) Finality delay in views by block position (ordinary, snapshot, stretch, attempt, and first new-epoch block). (b) Rotation latency (snapshot to incoming activation) and committee exposure window (snapshot to outgoing retirement) for Torch, B1, and T-deep (analytically reading the snapshot one epoch earlier, adding $+M$ views of notice/exposure).}
+\caption{E6 shifted costs derived from E1 and E3(a) traces. (a) Finality delay in views by block position (ordinary, snapshot, stretch, attempt, and first new-epoch block; E1 measures snapshot delay separately at offset $0$, while E3(a) pools ordinary and snapshot blocks under Ordinary). (b) Rotation latency (snapshot to incoming activation) and committee exposure window (snapshot to outgoing retirement) for Torch, B1, and T-deep (analytically reading the snapshot one epoch earlier, adding $+M$ views of notice/exposure).}
 \label{tab:e6-shifted}
 \setlength{\tabcolsep}{4.5pt}
 \footnotesize
@@ -16,12 +16,12 @@ B0 (static FHS) & 2.00 & 2.00 & -- & 2.00 & 2.00 \\
 Torch & 2.00 & 2.00 & -- & 3.00 & 2.00 \\
 \midrule
 \multicolumn{6}{@{}l}{\textit{E3(a) withhold ($n=16, M=20, p=0.2$)}} \\
-B0 (static FHS) & 2.86 & 2.86 & -- & 2.80 & 2.67 \\
-Torch & 2.84 & 2.84 & 5.55 & 4.13 & 2.77 \\
+B0 (static FHS) & 2.86 & -- & -- & 2.80 & 2.67 \\
+Torch & 2.84 & -- & 5.55 & 4.13 & 2.77 \\
 \midrule
 \multicolumn{6}{@{}l}{\textit{E3(a) mute ($n=16, M=20, p=0.2$)}} \\
-B0 (static FHS) & 2.96 & 2.96 & -- & 2.87 & 2.88 \\
-Torch & 2.92 & 2.92 & 5.00 & 4.53 & 2.95 \\
+B0 (static FHS) & 2.96 & -- & -- & 2.87 & 2.88 \\
+Torch & 2.92 & -- & 5.00 & 4.53 & 2.95 \\
 \bottomrule
 \end{tabular}
 \par\vspace{6pt}

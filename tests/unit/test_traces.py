@@ -574,3 +574,40 @@ def test_csv_and_metadata_round_trip(tmp_path: Path) -> None:
     assert loaded["rules"]["payload_above_snapshot"] is True
     assert loaded["rules"]["boundary_fanout"] is True
     assert loaded["out_dir"] == str(tmp_path / "nested")
+
+
+def test_parked_proposal_final_view_attribution() -> None:
+    """When a parked proposal replays inside an ancestor's delivery, final_view reflects the
+    completing proposal's view (via Finalised.by_view), not the unparking ancestor's view."""
+    from torchsim.gamma import Committee
+    from torchsim.node import Deliver, static_node
+    from torchsim.types import QC, Block, Broadcast, Propose
+
+    c = Committee((0, 1, 2, 3))
+    node = static_node(3, c)
+    rules = Rules(minlen=float("inf"))
+    col = TraceCollector(GENESIS, rules)
+
+    gqc = node.tree.root_qc()
+    b1 = Block(view=1, proposer=c.leader(1), justif=gqc, payload=10, tgt=0, estart=0)
+    q1 = QC(b1.digest, 1, frozenset({0, 1, 2}))
+    b2 = Block(view=2, proposer=c.leader(2), justif=q1, payload=10, tgt=0, estart=0)
+    q2 = QC(b2.digest, 2, frozenset({0, 1, 2}))
+    b3 = Block(view=3, proposer=c.leader(3), justif=q2, payload=10, tgt=0, estart=0)
+
+    # Record proposals in the collector's tree (as Broadcast outputs would).
+    col.step(1.0, 0, Deliver(Propose(b1)), [Broadcast(Propose(b1))])
+    col.step(2.0, 1, Deliver(Propose(b2)), [Broadcast(Propose(b2))])
+    col.step(3.0, 2, Deliver(Propose(b3)), [Broadcast(Propose(b3))])
+
+    # Deliver B1, then B3 out-of-order (parked on missing B2), then B2 (unparks B3!).
+    out1 = node.handle(1.0, Deliver(Propose(b1)))
+    col.step(1.0, 3, Deliver(Propose(b1)), out1)
+    out3 = node.handle(3.0, Deliver(Propose(b3)))
+    col.step(3.0, 3, Deliver(Propose(b3)), out3)
+    out2 = node.handle(4.0, Deliver(Propose(b2)))
+    col.step(4.0, 3, Deliver(Propose(b2)), out2)
+
+    by_h = {r.height: r for r in col.block_rows()}
+    # B1 is finalised by the unparked B3 (view 3), NOT by B2 (view 2).
+    assert by_h[1].final_view == 3

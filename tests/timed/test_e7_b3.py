@@ -191,7 +191,8 @@ def test_e7_pipeline_and_figure_generation(tmp_path: Path) -> None:
     assert float(pareto_rows["b3(10)"]["exposure_views_happy"]) == 12.0
     assert float(pareto_rows["b3(10)"]["d30_worst_empty_blocks"]) > 0.0
 
-    # Verify figure CSV parses cleanly and has expected columns.
+    # Verify figure CSV parses cleanly, has expected columns, and contains no literal NaN.
+    assert "nan" not in fig_csv.read_text(encoding="utf-8").lower()
     with fig_csv.open("r", encoding="utf-8", newline="") as fh:
         rows = list(csv.DictReader(fh))
     assert len(rows) >= 4

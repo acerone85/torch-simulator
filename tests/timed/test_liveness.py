@@ -46,7 +46,7 @@ def _run_handoffs(
         target_blocks = handoffs * minlen
         engine.run_until(lambda: len(blocks.final()) >= target_blocks, limit=1e7)
     else:
-        engine.run_until(lambda: watchdog._max_epoch_final >= handoffs, limit=1e7)
+        engine.run_until(lambda: watchdog.max_epoch_final >= handoffs, limit=1e7)
     watchdog.check_end(engine.now)
     return blocks, watchdog
 
@@ -109,3 +109,8 @@ def test_intent_synchroniser_handles_short_timer_without_stalling() -> None:
     engine.run(config.until)
     watchdog.check_end(engine.now)
     assert blocks.final()[-1].src >= 10
+
+
+def test_unknown_protocol_rejected_by_config_rules() -> None:
+    with pytest.raises(ValueError, match="unknown protocol"):
+        _ = Config("bogus", n=4, minlen=4).rules

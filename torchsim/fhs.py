@@ -10,7 +10,7 @@ The order on QCs is the tree's `qc_key`. Under a single epoch it is the view ord
 from __future__ import annotations
 
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Final
 
 from torchsim.chain import Tags, Tree
@@ -66,10 +66,15 @@ class EnteredView:
 
 @dataclass(frozen=True, slots=True)
 class Finalised:
-    """A note: the instance of `epoch` advanced lastFinalised to this block."""
+    """A note: the instance of `epoch` advanced lastFinalised to this block.
+
+    `by_view` carries the view of the completing proposal that triggered finalisation
+    (excluded from equality so callers comparing `Finalised(epoch, digest)` need not supply it).
+    """
 
     epoch: int
     digest: Digest
+    by_view: int = field(default=-1, compare=False)
 
 
 type Output = Send | Broadcast | EnteredView | Finalised
@@ -217,7 +222,7 @@ class Instance:
         # TryFinalise(B)
         target = self._try_finalise(self, block.digest)
         if target is not None:
-            self._finalise(target, out)
+            self._finalise(target, block.view, out)
         # if SafeProposal(B): curView := view(B); lastVoted := view(B);
         #                     send vote(B) to Leader(view(B) + 1)
         if self._safe_proposal(self, block.digest):
@@ -226,12 +231,12 @@ class Instance:
             vote = Vote(block.view, block.digest, self.me)
             out.append(Send(self.leader(block.view + 1), vote))
 
-    def _finalise(self, target: Digest, out: list[Output]) -> None:
+    def _finalise(self, target: Digest, by_view: int, out: list[Output]) -> None:
         """lastFinalised := max_height(lastFinalised, target)."""
         last = self.last_finalised
         if last is None or self.tree.height(target) > self.tree.height(last):
             self.last_finalised = target
-            out.append(Finalised(self.epoch, target))
+            out.append(Finalised(self.epoch, target, by_view))
 
     def _enter(self, view: int, timeout: bool, out: list[Output]) -> None:
         if view != self.cur_view:

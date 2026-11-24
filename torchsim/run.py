@@ -70,8 +70,10 @@ class Config:
                 return Rules(minlen=self.minlen, payload_above_snapshot=False)
             case "t-1c":
                 return Rules(minlen=self.minlen, boundary_fanout=False)
-            case _:
+            case "torch":
                 return Rules(minlen=self.minlen)
+            case _:
+                raise ValueError(f"unknown protocol {self.protocol!r}")
 
 
 def make_gamma(config: Config) -> Gamma:
@@ -162,7 +164,7 @@ def simulate(config: Config, *observers: Observer) -> Engine:
 
 def main(argv: Sequence[str] | None = None) -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--protocol", choices=("torch", "b1", "b0"), required=True)
+    parser.add_argument("--protocol", choices=("torch", "b1", "b0", "t-1c"), required=True)
     parser.add_argument("--n", type=int, required=True, help="committee size")
     parser.add_argument("--minlen", type=int, help="M; no handoffs if omitted")
     parser.add_argument("--pools", type=int, default=2)

@@ -911,7 +911,9 @@ def _fmt_csv(value: float | int | str, digits: int = 6) -> str:
         raise ValueError(f"refusing to emit non-finite value: {value}")
     if value == 0.0:
         return "0"
-    formatted = f"{value:.{digits}f}".rstrip("0").rstrip(".")
+    formatted = f"{value:.{digits}f}"
+    if digits > 0:
+        formatted = formatted.rstrip("0").rstrip(".")
     return "0" if formatted == "-0" else formatted
 
 
