@@ -37,9 +37,10 @@ torchsim/
     network.py    delay models, GST, proposal dissemination, message accounting hook
     wan.py        8-region AWS CloudPing WAN delay matrix with CRN jitter
     accounting.py SizeModel and MessageAccountant (Propose/Disseminate/Vote/NewView/Intent, peaks)
-    scheduler.py  adversarial rules: hold, delay
-    script.py     scripted driver for the replays
+    scheduler.py  ScheduledNetwork (GST, predicate hold/delay, Invariant 5) & burst rules
+    script.py     scripted driver for the replays (honest + Byzantine inject helpers)
     faults.py     behaviours wrapped around an honest node, the failed view among them
+    byzantine.py  SilentFault, TargetedFault, worst-case/random/collector-locked placement
     crn.py        common random numbers: keyed hashes for failed views and link delays (§5)
     workload.py   arrivals, payload construction
     observer.py   trace records, online invariant checks and liveness watchdog
@@ -48,7 +49,9 @@ torchsim/
     sweep_config.py TOML sweep specification loader and validator
     sweep.py      parallel ProcessPoolExecutor sweep runner and aggregator
   run.py          one run from a config and a seed
-experiments/      checked-in TOML configs for E1, E2, E3(a), E5
+experiments/      TOML configs (E1, E2, E3a, E5), E3b/E4 runners, pgfplots figure builder
+figures/          generated summary CSVs and LNCS pgfplots/booktabs .tex tables & figures
+README.md         standalone artifact guide and rule-to-function correspondence table
 tests/
   unit/           tag rules, QC order, SafeProposal, TryFinalise
   replay/         Fig. 1(a), App. A prefix + Fig. 1(b), Fig. 1(c), a late second attempt
@@ -409,8 +412,8 @@ Each step has a completion test and starts when the previous one passes.
 | M2 | B1 policy, faults, observer, invariants, `PoolGamma` | invariants hold on random schedules at n = 4 with M = 3 and M = 4; B1 shows one payload-free view per handoff | yes |
 | M3 | watchdog, intent synchroniser, AggQC reconsideration, liveness tests | after GST, 1 000 consecutive handoffs with disjoint rotation all complete within a bounded number of views, with p = 0 and with p = 0.2 | yes |
 | M4 | region delay model, message/byte accounting, traces/latency, sweep runner, E1/E2/E3(a)/E5 configs | the measurements agree with the analytic predictions (2,895 runs across E1, E2, E3(a), E5 verified) | yes |
-| M5 | figure scripts, a README mapping paper rules to functions | every figure regenerates with one `make` target | |
-| M6 | per item: its `Rules` switch, a table-driven leader schedule, script steps signed by corrupted nodes | the App. B replay for that item gives the fork or stall the paper claims | |
+| M5 | figure scripts, pgfplots/booktabs tables, E6 derivations, Makefile targets, standalone README | every figure and table regenerates with `make figures` / `make experiments`; zero external repo references | yes |
+| M6 | `scheduler.py` (GST + Invariant 5) & E3(b), `byzantine.py` & E4 (`T-1c`), `Rules` ablation switches, custom schedules, App. B replays (a)–(g) | E3(b), E4, and all 7 App. B ablation replays + intact-Torch controls pass | yes |
 
 The n = 256 timing at M1.5: 200 views of Torch with M = 10, which is 512 nodes and 20
 handoffs, take 1.6·10⁶ inputs and 4.5 s; 200 views of B0 take 1.5·10⁵ inputs and 0.9 s. The
