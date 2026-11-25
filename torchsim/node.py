@@ -12,7 +12,7 @@ from typing import Protocol
 
 from torchsim import fhs, torch
 from torchsim.chain import GENESIS, Anchor, Tree
-from torchsim.fhs import Aggregator, EnteredView, Event, Instance, Payload, Update
+from torchsim.fhs import BuildReady, Aggregator, EnteredView, Event, Instance, Payload, Update
 from torchsim.gamma import Committee, Committees, Gamma, PoolGamma
 from torchsim.pacemaker import ArmTimer
 from torchsim.rules import INFINITY, Rules
@@ -21,6 +21,8 @@ from torchsim.types import (
     AggQC,
     Block,
     Digest,
+    EpochChange,
+    EpochInstalled,
     Intent,
     Message,
     NewView,
@@ -51,7 +53,7 @@ class Timeout:
     view: int
 
 
-type Input = Start | Deliver | Timeout
+type Input = Start | Deliver | Timeout | BuildReady
 
 
 @dataclass(frozen=True, slots=True)
@@ -78,7 +80,7 @@ class Dropped:
     reason: str
 
 
-type Output = torch.Output | FormedQC | FormedAggQC | Parked | Dropped | ArmTimer
+type Output = torch.Output | FormedQC | FormedAggQC | Parked | Dropped | ArmTimer | EpochInstalled
 
 
 class Router(Protocol):
@@ -91,6 +93,8 @@ class Router(Protocol):
     def timeout(self, epoch: int, view: int) -> Sequence[Output]: ...
 
     def committee(self, epoch: int) -> Committee | None: ...
+
+    def actives(self) -> tuple[Instance, ...]: ...
 
     @property
     def last_finalised(self) -> Digest | None: ...
@@ -115,6 +119,10 @@ class Node:
 
     def handle(self, now: float, inp: Input) -> list[Output]:
         match inp:
+            case BuildReady():
+                if not any(inst.epoch == inp.epoch for inst in self.router.actives()):
+                    return []
+                return list(self.router.route(now, inp))
             case Start():
                 return list(self.router.start(now))
             case Timeout(epoch, view):
@@ -132,6 +140,8 @@ class Node:
                 return self._on_newview(now, msg)
             case Intent():
                 return []
+            case EpochChange():
+                return [Dropped(msg, "epoch proof outside Diem")]
 
     def _on_propose(self, now: float, msg: Propose, block: Block) -> list[Output]:
         if block.digest in self.tree:
@@ -212,6 +222,9 @@ class Direct:
     def timeout(self, epoch: int, view: int) -> list[fhs.Output]:
         return self.instance.on_timeout(view)
 
+    def actives(self) -> tuple[Instance, ...]:
+        return (self.instance,)
+
     def committee(self, epoch: int) -> Committee | None:
         return self._committee if epoch == self.instance.epoch else None
 
@@ -225,10 +238,11 @@ def no_payload(now: float, tree: Tree, parent: Digest, tags: object) -> int:
 
 
 def static_node(
-    me: ValidatorId, committee: Committee, *, payload: Payload = no_payload, root: Anchor = GENESIS
+    me: ValidatorId, committee: Committee, *, payload: Payload = no_payload, root: Anchor = GENESIS,
+    rules: Rules | None = None
 ) -> Node:
     """A node of static FHS with one committee: no block is ever a transition attempt."""
-    tree = Tree(root, Rules(minlen=INFINITY))
+    tree = Tree(root, Rules(minlen=INFINITY) if rules is None else rules)
     committees = Committees(tree, PoolGamma((committee,)))
     return Node(me, tree, committees, Direct(me, tree, committee, payload))
 

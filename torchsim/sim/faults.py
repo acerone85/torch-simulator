@@ -12,7 +12,7 @@ from typing import Literal
 
 from torchsim.node import Input, Node, Output
 from torchsim.sim.crn import u01
-from torchsim.types import Broadcast, NewView, Propose, Send
+from torchsim.types import Broadcast, EpochChange, NewView, Propose, Send, digest_of
 
 # What a failed view is (design §5 and §10). Under `withhold` the leader's proposal for the
 # view is discarded and its NewView still reports its QC: a view lost to delay. Under `mute`
@@ -52,11 +52,19 @@ class FailedLeader:
     def handle(self, now: float, inp: Input) -> list[Output]:
         return [out for out in self.node.handle(now, inp) if not self._discard(out)]
 
+    def _failed(self, epoch: int, view: int) -> bool:
+        # Diem restarts views each epoch; do not replay the same failed views forever.
+        key = digest_of("diem-failed-view", epoch, view) if self.node.tree.rules.handoff == "diem" else view
+        return self._fails(key)
+
     def _discard(self, output: Output) -> bool:
         match output:
-            case Broadcast(Propose(block)) if self._fails(block.view) and block.justif is not None:
+            case Broadcast(Propose(block)) if block.justif is not None and self._failed(self.node.tree.tgt(self.node.tree.qc_of(block.justif).digest), block.view):
                 epoch = self.node.tree.tgt(self.node.tree.qc_of(block.justif).digest)
                 self._led.add((epoch, block.view))
+                return True
+            case Broadcast(EpochChange() as proof) if self._failed(proof.epoch, proof.collector_view):
+                self._led.add((proof.epoch, proof.collector_view))
                 return True
             case Send(_, NewView(view=view, qc=qc)) if self._form == "mute":
                 epoch = self.node.tree.tgt(qc.digest)

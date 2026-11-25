@@ -1,0 +1,199 @@
+# Diem-style handoff baseline
+
+`diem` is a separate, genesis-only handoff protocol over the simulator's shared
+Fast-HotStuff core. `b0`, `b1`, `torch`, and `t-1c` retain their existing behavior.
+Diem uses the same agnostic epoch committee provider and view synchronizer, with
+no Torch overlay and no boundary vote fanout.
+
+## Precise block and handoff rules
+
+For configured payload epoch length `L`, epoch `e` has payload execution heights
+`e*L+1` through `(e+1)*L`; genesis has execution height zero. Let `H=(e+1)*L`.
+A proposal's parent is the block selected by its QC or AggQC.
+
+- When that parent is an epoch-`e` payload below `H`, or the installed synthetic
+  root for epoch `e`, the proposal must be a payload block. It advances execution
+  height by one even if it contains zero transactions.
+- When the parent is epoch `e`'s boundary payload at `H`, or any of its drain
+  successors, the proposal must be a drain. It has zero transaction payload and
+  keeps execution height `H`. It still has its own consensus height, view,
+  digest, parent, and justification.
+- Every real proposal obeys the FHS view/justification and leader checks.
+  Draining ends when FHS proves the boundary final, rather than after a fixed
+  number of proposals. Both QC and AggQC recovery paths remain available.
+- All votes, including drain votes, go to the next **outgoing-committee** leader.
+  The collector that learns a QC for `Y`, where `X` is its consecutive-view parent
+  in the same old epoch, can finalize `X`. If `X` is the boundary or a drain,
+  the boundary is finalized. The collector broadcasts the boundary-to-`Y`
+  header chain and `QC(Y)` to every validator. NewViews can carry that QC to a
+  later old-committee collector if the original collector withholds its proof.
+- A receiver checks each header and justification, old-committee signers and
+  quorums, chain continuity, fixed boundary/payload policy, and the consecutive
+  finality witness before installing the next epoch.
+- The incoming synthetic root extends the finalized boundary's execution state;
+  it excludes the empty suffix. Its deterministic identity binds the chain root,
+  epoch, boundary and incoming committee, independently of proof signer subsets.
+  It has an unsigned, locally trusted view-0 QC only after proof verification.
+  The first incoming payload has execution height `H+1`. Incoming views restart
+  at one, and an unavailable first proposer recovers through incoming-committee
+  NewViews/AggQCs carrying that root QC. Old-committee quorums are no longer needed.
+
+Signatures remain symbolic. This models Diem-style epoch
+handoff with Fast-HotStuff as the base protocol; it does not simulate a Diem client
+or change FHS to another version of HotStuff.
+
+## Running the comparison
+
+From `sim/`, with Python 3.12+:
+
+```sh
+uv sync --frozen --python 3.12
+uv run --frozen pytest
+uv run --frozen mypy
+uv run --frozen python experiments/run_diem_comparison.py --out results/diem_comparison
+```
+
+`experiments/diem_comparison.toml` configures protocols, seeds, workers, transaction
+capacity, delay model, jitter, committee sizes, epoch lengths, warmup/measurement
+windows, offered utilization, view-failure probabilities/forms, burst durations,
+and queue observation limits. `--config`, `--seeds`, and `--workers` override defaults.
+There are 156 default cases with three seeds, intended as a confidence check.
+The runner writes per-case checkpoints keyed by source/configuration fingerprint,
+`runs.csv`, bootstrap `summary.csv`, and full configuration/provenance metadata.
+
+## Measurement interpretation
+
+The FIFO workload, AWS latency matrix, intent synchronizer, failure models and
+burst scheduler are reused. The burst holds consecutive-view proposals while
+permitting certified recovery blocks. It is a controlled finality-lag schedule,
+not a simulation of a complete outage. Payload construction, execution and crypto
+still take zero modeled time. All protocols see the same absolute offered rate
+at each utilization, calibrated against static FHS.
+
+`minlen` means Torch's minimum consensus epoch length for Torch/B1, and the fixed
+number of **payload** blocks per epoch for Diem. B1 therefore has fewer payloads
+per clean rotation; the implementations intentionally retain their own agreed
+boundary rules. Genesis accounting and epoch-local leader/view resets also differ.
+
+Diem block traces retain consensus height for ancestry and epoch-local views;
+`DiemTree.execution_height()` provides the separate payload height. Synthetic
+roots are local installation observations, not network proposals or payload
+blocks. Cross-epoch view-difference metrics are absent for Diem. The trace
+adapter's legacy `empty_final_blocks` field counts drains in the accepted proof,
+including the terminal certified drain, since these consumed proposal opportunities.
+It does not assert that those drains became part of the incoming execution chain.
+
+Latency keeps the existing first `Finalised` observation and FIFO cohort method.
+Diem finalizes on QC evidence, as required to assemble its epoch proof; Torch/B1
+retain proposal-triggered finalization. Healthy collectors process their next
+proposal immediately in this zero-processing-time model. Failed leaders can make
+those trigger choices matter. Uniform first-evidence instrumentation and tighter
+submission cohorts remain a separate measurement refinement; protocol state is
+not changed for an advantageous graph.
+
+A queue that does not clear within `observation_s` is recorded with
+`queue_cleared=False` and no finite clearance-block count. The run must still
+finalize the complete finite transaction cohort and demonstrate ongoing finality.
+The limit therefore does not turn sustained overload into a consensus failure.
+The `queue_cleared` field must accompany clearance comparisons; absent summary
+rows for clearance counts must not be silently treated as zero.
+
+Diem fault draws use `(epoch, local view)` to avoid repeating an identical failed
+view schedule after every view-number reset. Seeds couple the experimental input
+settings but do not give identical failed-view sequences to global-view protocols.
+Per-view byte accounting has not been extended to epoch-local indices: the
+comparison records actual network send totals for epoch-proof messages instead.
+
+## Validation
+
+`tests/timed/test_diem.py` covers old-committee collectors and broadcasts,
+ordinary single-collector routing, fixed execution heights including zero-tx
+payloads, variable-length draining, first-proposer recovery, withheld proof
+recovery, proof reordering, insufficient signers, invalid finality links,
+committee-bound genesis identity and signer-subset-independent roots.
+Shared online invariants check finalized ancestry, per-epoch/view QC uniqueness,
+committee agreement and the high-QC/current-view invariant during the new runs.
+The existing Torch/FHS/B1 tests and trace comparisons remain enabled.
+
+### Payload pacing experiments
+
+`Config.payload_interval` / `Rules.payload_interval` sets a minimum interval in
+simulated seconds between payload proposals on a branch (default zero). The timed
+CLI exposes `--payload-interval-ms`; the comparison TOML exposes
+`payload_interval_ms`. This is a minimum interval from the parent payload's proposal
+time, not an extra construction delay added after every QC. Network/consensus time
+counts toward that interval. Payload timestamps are carried in headers; synthetic
+Diem genesis inherits the finalized boundary's timestamp.
+
+At the deadline the proposer selects all available FIFO arrivals, up to capacity.
+It reserves its proposal slot while waiting; a view change or retired epoch cancels
+the pending proposal. Consensus timers keep running. Normal blocks containing zero
+transactions still count as payload blocks and are paced. Diem drains and B1's empty
+suffix bypass pacing and retain the last payload timestamp. This models batching,
+not CPU execution, serialized bytes, or transaction propagation.
+
+`experiments/pacing_pilot{,_zero}.toml` compare 200 ms and zero intervals over three
+seeds, with all four protocols, saturated healthy traffic, 30/75/90% static-FHS
+loads, and a 10 s finality-lag burst at 30/75% load. Capacity and offered rates are
+recalibrated for each interval. Rates are identical across protocols within one
+setting; rates differ between pacing settings. Burst loads avoid the earlier
+85%-of-static-FHS sustained Diem overload.
+
+These configs explicitly enable `qc_evidence_finality`: the observer timestamps
+finality when a node forms sufficient QC evidence, without waiting for its next
+payload proposal. Torch's finality truncation still applies; Diem's empty proof
+suffix maps to the boundary payload and never becomes execution ancestry. This
+changes observation only, not protocol voting, finality state, or epoch activation.
+The original comparison defaults to its legacy proposal-triggered observation.
+Do not compare finality numbers across those endpoints without labeling them.
+
+Run from `sim/`:
+
+```sh
+python experiments/run_diem_comparison.py --config experiments/pacing_pilot_zero.toml --out results/pacing_pilot_zero
+python experiments/run_diem_comparison.py --config experiments/pacing_pilot.toml --out results/pacing_pilot_200ms
+```
+
+Each output contains per-run values, median summaries, queue-clearance counts, exact
+configurations and source hashes. Handoff percentiles retain the original simulator's
+block-based cohort selection (Torch/B1: after snapshot through first incoming view
++8; Diem: first nine incoming payloads). These are exploratory handoff comparisons;
+a publication evaluation should additionally use identical transaction-submission
+windows across protocols.
+
+### Matched transaction-cohort parameter table
+
+`experiments/run_matched_handoff.py` and `experiments/matched_handoff.toml` sweep
+payload intervals 0/200/1000 ms, imposed finality-loss durations 0/2/10 seconds,
+and offered loads 10/50/100% of calibrated static-FHS capacity. The fixed setting
+is 16 validators per disjoint committee, epoch parameter 20, 100 transactions per
+payload, the AWS8 delay matrix with 10% jitter, and three seeds. The synchronizer
+base timeout is `max(8*delta, payload_interval + 4*delta)` for every protocol so
+pacing itself does not cause avoidable timeouts.
+
+Each protocol first reaches its epoch-1 boundary/snapshot with an empty queue and
+zero offered transactions. The first collected QC for that boundary establishes
+relative time zero, starts deterministic arrivals `tx(k)` at `k/rate`, and arms the
+same finality-loss scheduler used by the earlier sweeps. Consensus can continue
+with nonconsecutive recovery proposals during the disturbance. This is an isolated
+handoff experiment with identical relative arrival streams; absolute startup times
+need not match across protocols. It does not model an already backlogged workload.
+
+The measured cohort is exactly the transaction IDs submitted in `(0,30s]`.
+Background traffic continues at the configured rate until every selected transaction
+has finalized; late finalization is included, with no survivor filtering. Partial
+first/last blocks are sliced by transaction ID before exact transaction quantiles
+are computed. Finality means first locally collected sufficient QC evidence,
+respecting Torch truncation and mapping Diem drain evidence to the payload boundary.
+
+The table reports the median across seeds of each per-run percentile, rather than
+pooling samples across seeds. Load is an offered-rate reference, not each protocol's
+observed block fullness. In particular, 100% of static FHS can overload the rotating
+protocols; those rows characterize a finite 30-second cohort and must not be described
+as steady-state latency. The observation window, timeout cap, grid, and seed count
+are configurable. Per-run transaction counts and exact rates are saved in `runs.csv`;
+`table.csv`, `TABLE.txt`, checkpoints and metadata record the complete comparison.
+
+```sh
+python experiments/run_matched_handoff.py --config experiments/matched_handoff.toml --out results/matched_handoff
+```

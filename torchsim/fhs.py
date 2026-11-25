@@ -13,7 +13,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Final
 
-from torchsim.chain import Tags, Tree
+from torchsim.chain import Tags, Tree, snapshot_height
 from torchsim.gamma import Committee, Committees
 from torchsim.types import (
     QC,
@@ -39,12 +39,28 @@ class Update:
     qc: QC
 
 
-type Event = Propose | QC | AggQC | Update
+@dataclass(frozen=True, slots=True)
+class BuildReady:
+    """Local build deadline, delivered through normal fault and synchronizer wrappers."""
+
+    epoch: int
+    justification: Justification
+
+
+@dataclass(frozen=True, slots=True)
+class BuildAt:
+    at: float
+    ready: BuildReady
+
+
+type Event = Propose | QC | AggQC | Update | BuildReady
 
 
 def qc_of_event(tree: Tree, ev: Event) -> QC:
     """qc(ev): the QC itself, the greatest QC of an AggQC, or qc(justif(B))."""
     match ev:
+        case BuildReady(_, j):
+            return tree.qc_of(j)
         case Update(qc):
             return qc
         case Propose(block):
@@ -77,7 +93,7 @@ class Finalised:
     by_view: int = field(default=-1, compare=False)
 
 
-type Output = Send | Broadcast | EnteredView | Finalised
+type Output = Send | Broadcast | EnteredView | Finalised | BuildAt
 
 # The payload of a block proposed at a time, in a tree, on a parent, with the tags it will carry.
 type Payload = Callable[[float, Tree, Digest, Tags], int]
@@ -164,11 +180,18 @@ class Instance:
         self.last_voted = NEVER
         self.last_finalised: Digest | None = None
         self._proposed: set[int] = set()
+        self._pending: dict[int, Justification] = {}
 
     def on_event(self, now: float, ev: Event) -> list[Output]:
         """Algorithm 1: "upon event ev with qc(ev) verified". The node has verified the
         certificates in `ev` and holds every block they refer to."""
         out: list[Output] = []
+        if isinstance(ev, BuildReady):
+            view = ev.justification.view + 1
+            pending = self._pending.pop(view, None) if ev.epoch == self.epoch else None
+            if pending == ev.justification and view == self.cur_view:
+                self._build(now, ev.justification, out)
+            return out
         # highQC := max(highQC, qc(ev))
         qc = qc_of_event(self.tree, ev)
         if self.tree.qc_key(qc) > self.tree.qc_key(self.high_qc):
@@ -207,6 +230,30 @@ class Instance:
         self._proposed.add(view)
         parent = self.tree.qc_of(j).digest
         tags = self.tree.derive_tags(parent, view)
+        interval = self.tree.rules.payload_interval
+        deadline = self.tree.block(parent).payload_at + interval
+        if interval > 0 and self._has_payload(parent, tags) and now < deadline:
+            self._pending[view] = j
+            out.append(BuildAt(deadline, BuildReady(self.epoch, j)))
+            return
+        self._build(now, j, out)
+
+    def _has_payload(self, parent: Digest, tags: Tags) -> bool:
+        # Structural classification: a payload block carrying zero transactions still paces.
+        if self.tree.rules.handoff == "diem":
+            from torchsim.diem import DiemTree
+            assert isinstance(self.tree, DiemTree)
+            return self.tree.execution_height(parent) != (self.epoch + 1) * self.tree.length
+        return (self.tree.rules.payload_above_snapshot
+                or self.tree.height(parent) + 1 <= snapshot_height(tags.estart, self.tree.rules.minlen))
+
+    def _build(self, now: float, j: Justification, out: list[Output]) -> None:
+        view = j.view + 1
+        parent = self.tree.qc_of(j).digest
+        tags = self.tree.derive_tags(parent, view)
+        payload_at = 0.0
+        if self.tree.rules.payload_interval > 0:
+            payload_at = now if self._has_payload(parent, tags) else self.tree.block(parent).payload_at
         block = Block(
             view=view,
             proposer=self.me,
@@ -214,6 +261,7 @@ class Instance:
             payload=self._payload(now, self.tree, parent, tags),
             tgt=tags.tgt,
             estart=tags.estart,
+            payload_at=payload_at,
         )
         out.append(Broadcast(Propose(block)))
 

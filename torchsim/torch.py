@@ -144,7 +144,7 @@ class Overlay:
         # if ev is a QC or an AggQC and sourceEpoch(qc) < sourceEpoch(highQC_e): discard ev
         if (
             not tree.rules.view_only_qc_order
-            and isinstance(ev, QC | AggQC)
+            and isinstance(ev, QC | AggQC | fhs.BuildReady)
             and tree.src(qc.digest) < tree.src(inst.high_qc.digest)
         ):
             return out

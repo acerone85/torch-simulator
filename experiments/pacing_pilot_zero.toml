@@ -1,0 +1,42 @@
+# Run this file at 0 and 200 ms; calibrate offered load separately for each interval.
+protocols = ["b0", "b1", "torch", "diem"]
+seeds = 3
+workers = 4
+capacity = 100
+delay_mode = "aws8"
+jitter_frac = 0.1
+payload_interval_ms = 0.0
+qc_evidence_finality = true
+
+[healthy_capacity]
+n = 16
+minlen = 20
+warmup = 3
+measured = 20
+
+[healthy_load]
+n = 16
+minlen = 20
+warmup = 3
+measured = 20
+rhos = [0.3, 0.75, 0.9]
+
+[failed_views]
+n = 16
+minlen = 20
+warmup = 2
+measured = 10
+probabilities = []
+failures = ["withhold"]
+
+[burst_capacity]
+n = 4
+minlen = 10
+durations_s = [10.0]
+
+[burst_load]
+n = 4
+minlen = 10
+rhos = [0.3, 0.75]
+duration_s = 10.0
+observation_s = 1000.0

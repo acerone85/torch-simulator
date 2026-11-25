@@ -16,13 +16,13 @@ from collections.abc import Collection, Mapping, Sequence
 from dataclasses import asdict, dataclass, fields, is_dataclass
 from pathlib import Path
 
-from torchsim.chain import Anchor, Tree, snapshot_height
+from torchsim.chain import make_tree, Anchor, Tree, snapshot_height
 from torchsim.fhs import Finalised
 from torchsim.gamma import Committees, Gamma
 from torchsim.node import Deliver, FormedQC, Input, Output
 from torchsim.rules import INFINITY, Rules
 from torchsim.torch import Activated, Completed
-from torchsim.types import Block, Broadcast, Digest, Propose, ValidatorId
+from torchsim.types import EpochInstalled, Block, Broadcast, Digest, Propose, ValidatorId
 
 # ---------------------------------------------------------------------------- trace rows
 
@@ -153,8 +153,9 @@ class TraceCollector:
     """
 
     def __init__(self, root: Anchor, rules: Rules, *, gamma: Gamma | None = None) -> None:
+        self.qc_evidence_finality = False
         self._rules = rules
-        self._tree = Tree(root, rules)
+        self._tree = make_tree(root, rules)
         self._gamma = gamma
         self._committees = Committees(self._tree, gamma) if gamma is not None else None
         self._records: dict[Digest, _BlockEntry] = {}
@@ -172,12 +173,16 @@ class TraceCollector:
         self._observed_nodes.add(node)
         for output in outputs:
             match output:
+                case EpochInstalled(root, proof):
+                    self._tree.install_root(root, proof.qc)
                 case Broadcast(Propose(block)):
                     self._on_proposed(now, block)
                 case FormedQC(qc):
                     entry = self._records.get(qc.digest)
                     if entry is not None and entry.certified_at is None:
                         entry.certified_at = now
+                    if self.qc_evidence_finality:
+                        self._on_finality_evidence(now, node, qc.digest)
                 case Finalised(_, digest, by_view):
                     if by_view >= 0:
                         self._on_finalised(now, node, digest, by_view)
@@ -193,6 +198,32 @@ class TraceCollector:
                     self._completed.setdefault(epoch, {}).setdefault(node, now)
                 case _:
                     pass
+
+    def _on_finality_evidence(self, now: float, node: ValidatorId, child: Digest) -> None:
+        """QC(child) plus a consecutive certified parent is locally sufficient evidence.
+
+        Observer-only endpoint: does not change voting, protocol finality, or epoch activation.
+        Torch truncation still applies; Diem synthetic roots are never payloads.
+        """
+        tree = self._tree
+        parent = tree.parent(child)
+        if parent is None or parent == tree.root or not tree.qc_link(parent, child):
+            return
+        if self._rules.handoff == "diem":
+            from torchsim.diem import DiemTree
+            assert isinstance(tree, DiemTree)
+            if parent in tree.virtual:
+                return
+            while tree.is_drain(parent):
+                previous = tree.parent(parent)
+                assert previous is not None
+                parent = previous
+        elif self._rules.truncation:
+            parent = tree.ancestor_at(parent, min(tree.height(parent),
+                       snapshot_height(tree.estart(parent), self._rules.minlen)))
+            if parent is None:
+                return
+        self._on_finalised(now, node, parent, tree.view(child))
 
     def _on_proposed(self, now: float, block: Block) -> None:
         if block.digest in self._records:

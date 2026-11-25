@@ -12,14 +12,14 @@ from collections.abc import Iterable, Sequence
 from dataclasses import dataclass, fields, is_dataclass
 from typing import NoReturn, Protocol
 
-from torchsim.chain import Anchor, Tree, snapshot_height
+from torchsim.chain import make_tree, Anchor, Tree, snapshot_height
 from collections import deque
 from torchsim.fhs import EnteredView, Finalised, Instance
 from torchsim.gamma import Committee
 from torchsim.node import Deliver, Direct, FormedQC, Input, Node, Output
 from torchsim.rules import Rules
 from torchsim.torch import Activated, Completed, Overlay
-from torchsim.types import QC, Block, Broadcast, Digest, Propose, ValidatorId
+from torchsim.types import EpochInstalled, QC, Block, Broadcast, Digest, Propose, ValidatorId
 
 
 class Observer(Protocol):
@@ -86,12 +86,14 @@ class Blocks:
     """One record per block proposed, in the order proposed."""
 
     def __init__(self, root: Anchor, rules: Rules) -> None:
-        self._tree = Tree(root, rules)
+        self._tree = make_tree(root, rules)
         self.records: dict[Digest, BlockRecord] = {}
 
     def step(self, now: float, node: ValidatorId, inp: Input, outputs: Sequence[Output]) -> None:
         for output in outputs:
             match output:
+                case EpochInstalled(root, proof):
+                    self._tree.install_root(root, proof.qc)
                 case Broadcast(Propose(block)):
                     self._proposed(now, block)
                 case FormedQC(qc):
@@ -166,7 +168,7 @@ class Invariants:
 
     def __init__(self, root: Anchor, rules: Rules) -> None:
         self._rules = rules
-        self._tree = Tree(root, rules)
+        self._tree = make_tree(root, rules)
         self._nodes: dict[ValidatorId, Node] = {}
         self._certified: dict[tuple[int, int], Digest] = {}  # (source epoch, view) -> block
         self._snapshot: dict[int, Digest | None] = {}  # source epoch of an attempt -> snapshot
@@ -180,6 +182,8 @@ class Invariants:
     def step(self, now: float, node: ValidatorId, inp: Input, outputs: Sequence[Output]) -> None:
         for output in outputs:
             match output:
+                case EpochInstalled(root, proof):
+                    self._tree.install_root(root, proof.qc)
                 case Broadcast(Propose(block)):
                     self._tree.add(block)
                 case FormedQC(qc):
@@ -225,7 +229,7 @@ class Invariants:
     def _check_committee(self, now: float, node: ValidatorId, epoch: int) -> None:
         """Invariant 2: every honest instance of an epoch runs with the same committee."""
         honest = self._nodes.get(node)
-        if honest is None or not isinstance(honest.router, Overlay):
+        if honest is None:
             return
         committee = honest.router.committee(epoch)
         assert committee is not None
@@ -245,13 +249,8 @@ class Invariants:
 
 
 def _instances(node: Node) -> tuple[Instance, ...]:
-    match node.router:
-        case Overlay() as overlay:
-            return overlay.actives()
-        case Direct() as direct:
-            return (direct.instance,)
-        case _:
-            return ()
+    return node.router.actives()
+
 
 
 # ---------------------------------------------------------------------------- liveness watchdog
@@ -285,7 +284,7 @@ class Watchdog:
         max_silence: float | None = None,
         history_limit: int = 500,
     ) -> None:
-        self._tree = Tree(root, rules)
+        self._tree = make_tree(root, rules)
         self._rules = rules
         self.max_views = max_views
         self.gst = gst
@@ -306,6 +305,8 @@ class Watchdog:
     def step(self, now: float, node: ValidatorId, inp: Input, outputs: Sequence[Output]) -> None:
         for output in outputs:
             match output:
+                case EpochInstalled(root, proof):
+                    self._tree.install_root(root, proof.qc)
                 case Broadcast(Propose(block)):
                     if block.digest not in self._tree:
                         self._tree.add(block)

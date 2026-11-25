@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import math
 from dataclasses import dataclass
-from typing import Final
+from typing import Final, Literal
 
 # A minimum epoch length no chain reaches: no block is ever a transition attempt.
 INFINITY: Final = math.inf
@@ -33,8 +33,12 @@ class Rules:
     truncation: bool = True
     stop_offset: int = 1
     view_only_qc_order: bool = False
+    handoff: Literal["torch", "diem"] = "torch"
+    payload_interval: float = 0.0  # Minimum parent-payload spacing, in simulated seconds.
 
     def __post_init__(self) -> None:
+        if not math.isfinite(self.payload_interval) or self.payload_interval < 0:
+            raise ValueError("payload interval must be finite and nonnegative")
         if self.minlen < 3:
             raise ValueError("the paper requires M >= 3")
         if self.minlen != INFINITY and self.minlen != int(self.minlen):

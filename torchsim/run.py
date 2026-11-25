@@ -8,7 +8,7 @@ from __future__ import annotations
 import argparse
 import time
 from collections.abc import Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Literal
 
 from torchsim.chain import GENESIS
@@ -60,12 +60,19 @@ class Config:
     delay_mode: DelayKind = "constant"
     jitter_frac: float = 0.1
     sync: SyncMode = "intent"
+    payload_interval: float = 0.0
+    qc_evidence_finality: bool = False
 
     @property
     def rules(self) -> Rules:
+        return replace(self._protocol_rules(), payload_interval=self.payload_interval)
+
+    def _protocol_rules(self) -> Rules:
         match self.protocol:
             case "b0":
                 return Rules(minlen=INFINITY)
+            case "diem":
+                return Rules(minlen=self.minlen, payload_above_snapshot=False, handoff="diem")
             case "b1":
                 return Rules(minlen=self.minlen, payload_above_snapshot=False)
             case "t-1c":
@@ -82,7 +89,7 @@ def make_gamma(config: Config) -> Gamma:
     match config.protocol:
         case "b0":
             return PoolGamma((Committee(tuple(range(n))),))
-        case "torch" | "b1" | "t-1c":
+        case "torch" | "b1" | "t-1c" | "diem":
             pools = tuple(Committee(tuple(range(j * n, (j + 1) * n))) for j in range(config.pools))
             return PoolGamma(pools)
         case _:
@@ -112,11 +119,11 @@ def build(
     match config.protocol:
         case "b0":
             committee = Committee(tuple(range(n)))
-            nodes = [static_node(me, committee, payload=workload.payload) for me in committee.members]
-        case "torch" | "b1" | "t-1c":
+            nodes = [static_node(me, committee, payload=workload.payload, rules=config.rules) for me in committee.members]
+        case "torch" | "b1" | "t-1c" | "diem":
             assert isinstance(gamma, PoolGamma)
             nodes = [
-                torch_node(me, GENESIS, config.rules, gamma, payload=workload.payload)
+                make_rotating_node(me, config, gamma, workload)
                 for pool in gamma.pools
                 for me in pool.members
             ]
@@ -150,8 +157,17 @@ def build(
     return Engine(processes, network, pacemaker, observers)
 
 
+def make_rotating_node(me: int, config: Config, gamma: Gamma, workload: Workload) -> Node:
+    if config.protocol == "diem":
+        from torchsim.diem import diem_node
+        return diem_node(me, config.rules, gamma, payload=workload.payload)
+    return torch_node(me, GENESIS, config.rules, gamma, payload=workload.payload)
+
+
 def make_accountant(config: Config, size_model: SizeModel | None = None) -> MessageAccountant:
-    """Create a `MessageAccountant` matching `config`."""
+    """Create a per-view accountant; Diem comparisons report network send totals."""
+    if config.protocol == "diem":
+        raise ValueError("Diem resets views: use epoch-aware send totals from its comparison runner")
     return MessageAccountant(GENESIS, config.rules, make_gamma(config), config.n, size_model=size_model)
 
 
@@ -164,12 +180,13 @@ def simulate(config: Config, *observers: Observer) -> Engine:
 
 def main(argv: Sequence[str] | None = None) -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--protocol", choices=("torch", "b1", "b0", "t-1c"), required=True)
+    parser.add_argument("--protocol", choices=("torch", "b1", "b0", "t-1c", "diem"), required=True)
     parser.add_argument("--n", type=int, required=True, help="committee size")
     parser.add_argument("--minlen", type=int, help="M; no handoffs if omitted")
     parser.add_argument("--pools", type=int, default=2)
     parser.add_argument("--tau", type=float, default=8.0, help="base timer, in delta")
     parser.add_argument("--rate", type=float, default=INFINITY, help="transactions per delta")
+    parser.add_argument("--payload-interval-ms", type=float, default=0.0)
     parser.add_argument("--capacity", type=int, default=100, help="transactions per block")
     parser.add_argument("--views", type=int, required=True, help="run for this many good views")
     parser.add_argument("--seed", type=int, default=0, help="keys the common random numbers")
@@ -187,6 +204,7 @@ def main(argv: Sequence[str] | None = None) -> None:
         tau=args.tau,
         rate=args.rate,
         capacity=args.capacity,
+        payload_interval=args.payload_interval_ms / 1000.0,
         until=2.0 * args.views,  # a good view lasts 2 delta
         seed=args.seed,
         p=args.p,

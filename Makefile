@@ -4,7 +4,7 @@ FIGURES ?= figures
 SMOKE_DIR ?= results/smoke
 SMOKE_SEEDS ?= 2
 
-.PHONY: test e1 e2 e3a e5 e3b e4 e7 e8 experiments stretch figures smoke all
+.PHONY: diem test e1 e2 e3a e5 e3b e4 e7 e8 experiments stretch figures smoke all
 
 test:
 	uv run pytest
@@ -50,3 +50,6 @@ smoke:
 	uv run python experiments/build_figures.py --results $(SMOKE_DIR) --out $(SMOKE_DIR)/figures
 
 all: test experiments stretch figures
+
+diem:
+	uv run --frozen python experiments/run_diem_comparison.py --config experiments/diem_comparison.toml --out $(RESULTS)/diem_comparison --workers $(WORKERS)

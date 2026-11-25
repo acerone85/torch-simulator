@@ -102,6 +102,10 @@ class Tree:
     def __len__(self) -> int:
         return len(self._entries)
 
+    def install_root(self, block: Block, terminal: QC) -> None:
+        """Only Diem trees admit roots justified by verified epoch-change proofs."""
+        raise ValueError("synthetic epoch root outside Diem")
+
     # --- what the tree knows about a block it holds
 
     def block(self, digest: Digest) -> Block:
@@ -226,3 +230,11 @@ class Tree:
             diff >>= 1
             bit += 1
         return digest
+
+
+def make_tree(root: Anchor, rules: Rules) -> Tree:
+    """Select the protocol's ancestry model, including observation-only trees."""
+    if rules.handoff == "diem":
+        from torchsim.diem import DiemTree
+        return DiemTree(root, rules)
+    return Tree(root, rules)

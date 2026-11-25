@@ -22,6 +22,7 @@ from dataclasses import dataclass
 from torchsim.fhs import EnteredView
 from torchsim.node import Deliver, FormedAggQC, FormedQC, Input, Node, Output, Start, Timeout
 from torchsim.types import (
+    EpochChange,
     QC,
     AggQC,
     Block,
@@ -82,6 +83,8 @@ def refers_to(msg: Message) -> tuple[Digest, ...]:
             return (msg.qc.digest,)
         case Intent():
             return ()
+        case EpochChange(chain=chain):
+            return referenced(chain[0].justif) if chain and chain[0].justif is not None else ()
 
 
 class Script:

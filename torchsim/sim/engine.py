@@ -13,7 +13,7 @@ import heapq
 from collections.abc import Callable, Sequence
 from typing import Protocol
 
-from torchsim.fhs import EnteredView
+from torchsim.fhs import BuildAt, EnteredView
 from torchsim.node import Deliver, Input, Output, Start, Timeout
 from torchsim.pacemaker import ArmTimer, Pacemaker
 from torchsim.sim.network import Network
@@ -67,6 +67,8 @@ class Engine:
             observer.step(self.now, me, inp, outputs)
         for output in outputs:
             match output:
+                case BuildAt(at, ready):
+                    self._push(at, me, ready)
                 case Send(to, msg):
                     self._send(me, to, msg)
                 case Broadcast(msg):

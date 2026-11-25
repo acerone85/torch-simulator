@@ -1,0 +1,40 @@
+# Confidence sweep. Rates are fractions of measured saturated static-FHS capacity.
+protocols = ["b0", "b1", "torch", "diem"]
+seeds = 3
+workers = 4
+capacity = 100
+delay_mode = "aws8"
+jitter_frac = 0.1
+
+[healthy_capacity]
+n = 64
+minlen = 100
+warmup = 2
+measured = 10
+
+[healthy_load]
+n = 16
+minlen = 20
+warmup = 3
+measured = 20
+rhos = [0.3, 0.85, 0.9]
+
+[failed_views]
+n = 16
+minlen = 20
+warmup = 2
+measured = 10
+probabilities = [0.2, 0.3]
+failures = ["withhold", "mute"]
+
+[burst_capacity]
+n = 4
+minlen = 10
+durations_s = [0.0, 10.0, 30.0]
+
+[burst_load]
+n = 4
+minlen = 10
+rhos = [0.3, 0.85]
+duration_s = 10.0
+observation_s = 1000.0

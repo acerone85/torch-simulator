@@ -10,10 +10,11 @@ from __future__ import annotations
 from collections import Counter, defaultdict
 from dataclasses import dataclass
 
-from torchsim.chain import Anchor, Tree
+from torchsim.chain import make_tree, Anchor, Tree
 from torchsim.gamma import Committees, Gamma
 from torchsim.rules import Rules
 from torchsim.types import (
+    EpochChange,
     QC,
     AggQC,
     Block,
@@ -69,6 +70,8 @@ class SizeModel:
     def message_bytes(self, msg: Message, n: int) -> int:
         """Wire size in bytes of a consensus message `msg` under committee size `n`."""
         match msg:
+            case EpochChange(chain=chain):
+                return self.qc_bytes(n) + sum(self.block_bytes(b, n) - b.payload * self.tx_bytes for b in chain)
             case Propose(block):
                 return self.block_bytes(block, n)
             case Vote():
@@ -107,7 +110,7 @@ class MessageAccountant:
             raise ValueError("committee_size must be positive")
         self.committee_size = committee_size
         self.size_model = SizeModel() if size_model is None else size_model
-        self._tree = Tree(root, rules)
+        self._tree = make_tree(root, rules)
         self._committees = Committees(self._tree, gamma)
 
         self._counts: Counter[_RowKey] = Counter()

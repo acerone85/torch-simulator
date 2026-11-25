@@ -152,3 +152,16 @@ Running `make figures` reads `results/{e1_happy,e2_epoch_length,e3a_failures,e5_
 - **Common Random Numbers (CRN)**: Failed views (`torchsim/sim/faults.py`) and WAN link jitter (`torchsim/sim/wan.py`) are drawn from keyed BLAKE2b hashes (`torchsim/sim/crn.py`) over `(seed, purpose, view/link, counter)`, never from Python's built-in `hash()` or a shared PRNG stream. Identical seeds therefore expose `B0`, `B1`, and `Torch` to the exact same failed views and link delays regardless of `PYTHONHASHSEED` (verified in `tests/timed/test_determinism.py`).
 - **Deterministic statistics**: Bootstrap median confidence intervals (`torchsim/sim/stats.py:median_ci`) use a fixed-seed `random.Random(0)` over 2,000 resamples, producing byte-identical summary CSVs on repeated runs.
 - **Provenance metadata**: Every sweep writes `metadata.json` containing the full `SweepSpec`, calibrated light-load arrival rates, seed counts, wall-clock runtime, analytic happy-path baselines, and the repository commit SHA (`torchsim/sim/traces.py:git_sha`).
+
+## Diem-style baseline
+
+The separate `diem` protocol uses outgoing-committee drain collectors, a broadcast
+epoch-finality proof and synthetic incoming genesis QCs. B1 remains available as
+the communication-matched drain ablation. See [DIEM.md](DIEM.md) for the precise
+rules, metric interpretation, configurable four-protocol confidence sweep and
+validation coverage. Run `make diem` to repeat that sweep.
+
+Payload batching is configurable with `--payload-interval-ms` (timed CLI) or
+`payload_interval_ms` (Diem comparison TOML). Payloads are selected at the pacing
+deadline; drains remain unpaced. See [DIEM.md](DIEM.md#payload-pacing-experiments)
+for the matched zero/200 ms pilots and their finality-observation semantics.

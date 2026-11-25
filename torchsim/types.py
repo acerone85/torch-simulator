@@ -93,11 +93,16 @@ class Block:
     payload: int
     tgt: int
     estart: int
+    domain: int = 0
+    payload_at: float = 0.0  # Last payload proposal time; drains inherit it.
     digest: Digest = field(init=False, compare=False)
 
     def __post_init__(self) -> None:
         justif = self.justif.content() if self.justif is not None else ("anchor",)
-        d = digest_of(self.view, self.proposer, justif, self.payload, self.tgt, self.estart)
+        parts = (self.view, self.proposer, justif, self.payload, self.tgt, self.estart)
+        d = digest_of(*parts) if self.domain == 0 else digest_of(*parts, self.domain)
+        if self.payload_at != 0.0:
+            d = digest_of(d, "payload-at", self.payload_at)
         object.__setattr__(self, "digest", d)
 
 
@@ -126,7 +131,26 @@ class Intent:
     sender: ValidatorId
 
 
-type Message = Propose | Vote | NewView | Intent
+@dataclass(frozen=True, slots=True)
+class EpochChange:
+    """Outgoing-committee proof: boundary-to-drain headers and the terminal QC."""
+
+    epoch: int
+    boundary: Digest
+    chain: tuple[Block, ...]
+    qc: QC
+    collector_view: int = 0
+
+
+@dataclass(frozen=True, slots=True)
+class EpochInstalled:
+    """Local observation of a verified synthetic root; never a network proposal."""
+
+    root: Block
+    proof: EpochChange
+
+
+type Message = Propose | Vote | NewView | Intent | EpochChange
 
 
 @dataclass(frozen=True, slots=True)
