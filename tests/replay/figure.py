@@ -74,6 +74,8 @@ class Added:
                 return f"NewViews for {msg.view}"
             case Intent():
                 return f"Intents for ({msg.epoch}, {msg.view})"
+            case _:
+                return "Epoch change"
 
 
 def steps(s: Script, note: object) -> set[ValidatorId]:
