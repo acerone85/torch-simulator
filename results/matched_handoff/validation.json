@@ -1,0 +1,9 @@
+{
+  "tests_passed": 341,
+  "tests_skipped": 2,
+  "strict_mypy_files": 82,
+  "source_hash_verified": true,
+  "runs": 243,
+  "all_cohorts_complete": true,
+  "identical_transaction_counts_and_rates_within_each_cell": true
+}
