@@ -1,5 +1,5 @@
 {
-  "simulator_commit": "a2e72d00b83de169d9eece70ef89e44a28480ccc",
+  "simulator_commit": "4ba43170f36a9dde139147ea4703e83c440a89d6",
   "simulator_commit_role": "Corresponding standalone implementation; not the commit used for the historical runs.",
   "fingerprint_scope": "standalone_release_sha256 refers to simulator_commit; original_sha256 retains imported source fingerprints.",
   "imported_source_had_uncommitted_changes": true,
@@ -102,7 +102,7 @@
     },
     "torchsim/sim/traces.py": {
       "original_sha256": "9aa5a545c0ecd35807692fcbbc0de62e6973b0c437fd0e97605d4c31f54c48fb",
-      "standalone_release_sha256": "81e8bb92be69f8c11278f774ac92241c722e9144a8faf9f53d4df03b4efd173b"
+      "standalone_release_sha256": "2a8316a4b0c88648ad5ed5b7dddcb89cb893710b738805f04bd6e582d0652c50"
     },
     "torchsim/sim/wan.py": {
       "original_sha256": "7a50a9b3874af1d23fe008fc3efbc5477ea306af5ed456157df7e92374dcffbf",
@@ -134,7 +134,7 @@
     },
     "experiments/build_matched_figures.py": {
       "original_sha256": "1c71f5e8d0b77d605a6500f3dc3879756107e90b09bef4e3d4c062e56ddd6a10",
-      "standalone_release_sha256": "c6a927b521dee053b57cd74a2de2132f5fefb4852b33d821332548e59232bff4"
+      "standalone_release_sha256": "6687b1c06665f30fc03e72b590489eb785c8634364b5a16800083807211d9c89"
     },
     "experiments/buildup_figures.py": {
       "original_sha256": "29bf68c0267a7230cd186d6bc4cacf0fafe0edb4837ec92357990181d312b305",
@@ -218,7 +218,7 @@
     },
     "experiments/run_prolonged_throughput.py": {
       "original_sha256": "ba34550235466db2f86c9af87872f6829c8fe4c548de9d7fcee02c0a8de1da98",
-      "standalone_release_sha256": "ba34550235466db2f86c9af87872f6829c8fe4c548de9d7fcee02c0a8de1da98"
+      "standalone_release_sha256": "27df23f2cfa4827e1c06c8875f386b8421cd5819aeb7060f6dd673adb5a20220"
     },
     "experiments/run_throughput.py": {
       "original_sha256": "9c3629e424eaccfe31cba1edbed862338cf2550686ad67bd7617a50bce42162a",
@@ -438,10 +438,11 @@
     },
     "data/reviewed_accepted_blocks.provenance.json": {
       "original_sha256": "e816cc3482e530c82b1a127ddb514febafe7f2b9219b1221139ec1d067e80678",
-      "standalone_release_sha256": "e816cc3482e530c82b1a127ddb514febafe7f2b9219b1221139ec1d067e80678"
+      "standalone_release_sha256": "fcc99d61a736a0567d12ab02d994122b3d0a613c60e06d4d6e51b8bd5f8053e1"
     }
   },
   "release_only_python_files": {
-    "experiments/check_reference_results.py": "a149fe44246ff8a0ab97b36ab1aa2094658bd885ba9e31126bd1dae878581ca0"
+    "experiments/check_reference_results.py": "6038c12ed1daac9c4a4429830e754ada8e3f6555dfc2f4975f22611be5d10a97",
+    "tests/unit/test_csv_compression.py": "651ca51499d3adbd5d9f43431bb881cd7caa24d1f9ee7c147fefa8777fd84c88"
   }
 }
