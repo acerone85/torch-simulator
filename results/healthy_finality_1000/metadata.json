@@ -2132,5 +2132,7 @@
       "window_s": 30.0,
       "limit_s": 1000.0
     }
-  ]
+  ],
+  "simulator_commit": "843d527938c391b58753c725f918a34db3c22507",
+  "simulator_commit_role": "Corresponding standalone implementation including collection-time working-tree changes; collection-time source fingerprints are retained."
 }

@@ -1006,6 +1006,6 @@
       "simulation_limit_s": 300000.0
     }
   ],
-  "simulator_commit": "0dbf51d073f2cbac6ed643395b08964018f4aef7",
+  "simulator_commit": "843d527938c391b58753c725f918a34db3c22507",
   "simulator_commit_role": "Corresponding standalone implementation; not the commit used for the historical runs."
 }

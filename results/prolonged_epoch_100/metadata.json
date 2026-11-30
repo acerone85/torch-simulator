@@ -32,5 +32,7 @@
   "buildup_latency": "accepted proposal time minus submission; first sufficient finality evidence minus accepted proposal time; means decompose per transaction, percentiles do not add",
   "submission_cohorts": "left-closed/right-open relative submission times; terminal t=W retained; during_stall [0,D), after_stall [D,W], first_recovery [D,D+recovery_s) unless ending at W",
   "initial_queue": "empty; no offered workload before the selected epoch-1 boundary/snapshot QC or static marker",
-  "seed_summary": "median of three per-run counts or rates, min/max also recorded; no pooling"
+  "seed_summary": "median of three per-run counts or rates, min/max also recorded; no pooling",
+  "simulator_commit": "843d527938c391b58753c725f918a34db3c22507",
+  "simulator_commit_role": "Corresponding standalone implementation including collection-time working-tree changes; collection-time source fingerprints are retained."
 }

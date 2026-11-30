@@ -38,7 +38,7 @@
   "submission_cohorts": "left-closed/right-open relative submission times; terminal t=W retained; during_stall [0,D), after_stall [D,W], first_recovery [D,D+recovery_s) unless ending at W",
   "initial_queue": "empty; no offered workload before the selected epoch-1 boundary/snapshot QC or static marker",
   "seed_summary": "median of three per-run counts or rates, min/max also recorded; no pooling",
-  "simulator_commit": "0dbf51d073f2cbac6ed643395b08964018f4aef7",
+  "simulator_commit": "843d527938c391b58753c725f918a34db3c22507",
   "simulator_commit_role": "Corresponding standalone implementation; not the commit used for the historical runs.",
   "block_events_file": "block_events.csv.gz",
   "block_events_compression": "gzip",

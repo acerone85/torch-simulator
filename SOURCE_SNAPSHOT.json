@@ -1,5 +1,5 @@
 {
-  "simulator_commit": "0dbf51d073f2cbac6ed643395b08964018f4aef7",
+  "simulator_commit": "843d527938c391b58753c725f918a34db3c22507",
   "simulator_commit_role": "Corresponding standalone implementation; not the commit used for the historical runs.",
   "fingerprint_scope": "standalone_release_sha256 refers to simulator_commit; original_sha256 retains imported source fingerprints.",
   "imported_source_had_uncommitted_changes": true,
@@ -134,7 +134,7 @@
     },
     "experiments/build_matched_figures.py": {
       "original_sha256": "1c71f5e8d0b77d605a6500f3dc3879756107e90b09bef4e3d4c062e56ddd6a10",
-      "standalone_release_sha256": "c8d447c83787cf0506bd84ae870c2af11b0496b15db9cbfda17aacbf8c75d049"
+      "standalone_release_sha256": "4cc0dc2368a3945a9c32e8fd50a39fe3079164a7a5caead8221ebb9847bf39cb"
     },
     "experiments/buildup_figures.py": {
       "original_sha256": "29bf68c0267a7230cd186d6bc4cacf0fafe0edb4837ec92357990181d312b305",
@@ -214,7 +214,7 @@
     },
     "experiments/run_matched_handoff.py": {
       "original_sha256": "06d6c28f26360b7704a6f550ec404a6c5a3f27564ca2194eb9f2a18970f0cc5b",
-      "standalone_release_sha256": "6a611c91a032cdea99643e19b9032bb6d5b76740dd5f44fd7f3125eeb4d4ec24"
+      "standalone_release_sha256": "f71ae548057cdcc646925a307ab87740efb4b5aed23869fac830c24fd726f388"
     },
     "experiments/run_prolonged_throughput.py": {
       "original_sha256": "ba34550235466db2f86c9af87872f6829c8fe4c548de9d7fcee02c0a8de1da98",
@@ -438,12 +438,14 @@
     },
     "data/reviewed_accepted_blocks.provenance.json": {
       "original_sha256": "e816cc3482e530c82b1a127ddb514febafe7f2b9219b1221139ec1d067e80678",
-      "standalone_release_sha256": "701565972058410219cebf28fd1b73204ba027ab6ffd38717fb6a83cb35062db"
+      "standalone_release_sha256": "048b996409f762b396a419326d17e1aba21d7d32674cbab1f040f958ce156f4c"
     }
   },
   "release_only_python_files": {
     "experiments/check_reference_results.py": "5316fadf380bd7d997eae238c6d2ff3fb588f435bc743d9855a8c5ee85fecc6f",
     "tests/unit/test_csv_compression.py": "651ca51499d3adbd5d9f43431bb881cd7caa24d1f9ee7c147fefa8777fd84c88",
-    "tests/unit/test_hash_namespaces.py": "65818d7383d94e771faf4dfc79b6e60e20b93eca3b7875694fc31be3777f666d"
+    "tests/unit/test_hash_namespaces.py": "65818d7383d94e771faf4dfc79b6e60e20b93eca3b7875694fc31be3777f666d",
+    "experiments/recent_evaluation_figures.py": "546e655b9f404532ef6fb6b08c526f1f460cb5e260e8307ab126326e138cb834",
+    "tests/unit/test_recent_evaluation_figures.py": "236bb6c7b95f7c0ac6296ec46d3bd1f4ae4325641e8c1c7db7f6bc56509cb660"
   }
 }
