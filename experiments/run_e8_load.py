@@ -1,6 +1,6 @@
 """E8: Utilization sweep and post-burst backlog clearance latency.
 
-Quantifies where Torch outperforms finality-gated drain (B1) in submit-to-final tail
+Quantifies where Torch outperforms the B1 payload-suppression ablation in submit-to-final tail
 latency and backlog clearance once arrival utilization exceeds the 50% capacity-spill
 threshold and after sustained finality-lag bursts:
 

@@ -1,4 +1,4 @@
-"""The finality-gated baseline B1 in its best form (design §6).
+"""The B1 payload-suppression ablation (design §6).
 
 B1 is Torch with `payload_above_snapshot` false and L = M: the same blocks at the same views,
 with the blocks above the snapshot left empty. The M2 completion test checks the form: one

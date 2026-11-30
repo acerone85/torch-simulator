@@ -141,7 +141,7 @@ class Node:
             case Intent():
                 return []
             case EpochChange():
-                return [Dropped(msg, "epoch proof outside Diem")]
+                return [Dropped(msg, "boundary-finalisation proof outside Finality gated")]
 
     def _on_propose(self, now: float, msg: Propose, block: Block) -> list[Output]:
         if block.digest in self.tree:

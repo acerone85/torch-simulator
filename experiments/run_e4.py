@@ -3,7 +3,7 @@
     uv run python experiments/run_e4.py [--out results/e4_byzantine] [--seeds 15]
 
 Compares Torch (`torch`), single-collector Torch without boundary fanout (`t-1c`), and the
-finality-gated drain baseline (`b1`) across committee sizes `n in (4, 16)` under three
+B1 payload-suppression ablation (`b1`) across committee sizes `n in (4, 16)` under three
 BFT-bounded (`<= f` per committee) silent-Byzantine placement regimes:
 
 1. `worst`: adversary places `f` silent validators at worst-case boundary leader and incoming

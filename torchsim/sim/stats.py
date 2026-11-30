@@ -118,7 +118,7 @@ class AnalyticHandoff:
 
 
 def analytic_happy_path() -> dict[str, AnalyticHandoff]:
-    """Analytic happy-path expectations for static FHS (b0), finality-gated drain (b1), and Torch."""
+    """Analytic happy-path expectations for static FHS (b0), B1 payload-suppression ablation (b1), and Torch."""
     return {
         "b0": AnalyticHandoff(
             protocol="b0",

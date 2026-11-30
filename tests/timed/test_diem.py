@@ -1,4 +1,4 @@
-"""Diem proof verification, collector routing, zero-height drains and genesis recovery."""
+"""Finality gated proof verification, collector routing, drains and epoch-start recovery."""
 from __future__ import annotations
 
 from dataclasses import replace
@@ -126,7 +126,7 @@ def test_proof_reordering_and_insufficient_signatures_cannot_bootstrap() -> None
     assert other.router.epoch == 1
 
 
-def test_synthetic_root_identity_does_not_depend_on_terminal_signer_subset() -> None:
+def test_epoch_start_block_identity_does_not_depend_on_terminal_signer_subset() -> None:
     cfg, collector, wire, _ = run(handoffs=1)
     proof = collector.proofs[0]
     roots = []
@@ -170,7 +170,7 @@ def test_nonconsecutive_certified_drain_is_not_an_epoch_finality_proof() -> None
     assert isinstance(node.router, DiemRouter) and node.router.epoch == 0
 
 
-def test_synthetic_genesis_binds_incoming_committee() -> None:
+def test_epoch_start_block_binds_incoming_committee() -> None:
     from torchsim.gamma import Committee, PoolGamma
     cfg, collector, wire, _ = run(handoffs=1)
     proof = collector.proofs[0]

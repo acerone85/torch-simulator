@@ -133,7 +133,7 @@ class Intent:
 
 @dataclass(frozen=True, slots=True)
 class EpochChange:
-    """Outgoing-committee proof: boundary-to-drain headers and the terminal QC."""
+    """Boundary-finalisation proof: boundary-to-drain headers and the terminal QC."""
 
     epoch: int
     boundary: Digest
@@ -144,7 +144,7 @@ class EpochChange:
 
 @dataclass(frozen=True, slots=True)
 class EpochInstalled:
-    """Local observation of a verified synthetic root; never a network proposal."""
+    """Local observation of a verified epoch-start block; never a network proposal."""
 
     root: Block
     proof: EpochChange

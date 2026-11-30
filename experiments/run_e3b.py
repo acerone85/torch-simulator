@@ -1,7 +1,7 @@
 """E3(b): Sustained finality-lag bursts at the epoch handoff boundary (Milestone M6).
 
 Sweeps adversarial finality-lag burst durations `D in (0, 1, 2, 5, 10, 30)` seconds starting
-right at a handoff snapshot for static FHS (`b0`), finality-gated drain (`b1`), and Torch
+right at a handoff snapshot for static FHS (`b0`), B1 payload-suppression ablation (`b1`), and Torch
 (`torch`), with online safety invariants (`Invariants`), post-GST delivery invariant
 (Invariant 5 in `ScheduledNetwork`), and post-GST liveness watchdog (`Watchdog`) enabled.
 

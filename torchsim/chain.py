@@ -103,8 +103,8 @@ class Tree:
         return len(self._entries)
 
     def install_root(self, block: Block, terminal: QC) -> None:
-        """Only Diem trees admit roots justified by verified epoch-change proofs."""
-        raise ValueError("synthetic epoch root outside Diem")
+        """Only Finality gated admits epoch-start blocks with verified boundary-finalisation proofs."""
+        raise ValueError("epoch-start block outside Finality gated")
 
     # --- what the tree knows about a block it holds
 

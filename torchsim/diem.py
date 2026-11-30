@@ -1,8 +1,8 @@
-"""Genesis-only Diem-style handoff over the shared Fast-HotStuff core.
+"""Finality gated handoff over FHS, adapted from Diem and activated from genesis.
 
 Execution height advances on payload proposals (including zero-transaction payloads),
-never on drains or synthetic roots. Outgoing collectors certify drains and broadcast
-an epoch proof. Only that verified proof installs a deterministic incoming genesis QC.
+never on drains or epoch-start blocks. Outgoing collectors certify drains and broadcast
+a boundary-finalisation proof. Only that verified proof installs a synthetic epoch-start QC.
 Views restart at one; no Torch overlay or boundary-vote fanout is used.
 """
 from __future__ import annotations
@@ -28,7 +28,7 @@ class DiemTree(Tree):
 
     def __init__(self, root: Anchor, rules: Rules) -> None:
         if rules.handoff != "diem" or rules.minlen == float("inf"):
-            raise ValueError("Diem needs a finite epoch length")
+            raise ValueError("Finality gated needs a finite epoch length")
         super().__init__(root, rules)
         self.length = int(rules.minlen)
         self.execution_heights: dict[Digest, int] = {self.root: 0}
@@ -51,7 +51,7 @@ class DiemTree(Tree):
         if block.digest in self:
             return block.digest
         if block.proposer == NO_PROPOSER:
-            raise ValueError("synthetic roots require a verified epoch proof")
+            raise ValueError("epoch-start blocks require a verified boundary-finalisation proof")
         digest = super().add(block)
         parent = self.parent(digest)
         assert parent is not None
@@ -72,16 +72,16 @@ class DiemTree(Tree):
         return (super().tags_valid(digest) and b.domain == 0 and b.payload >= 0
                 and (not self.is_drain(digest) or b.payload == 0))
 
-    def synthetic_root(self, boundary: Digest, epoch: int, domain: int) -> Block:
-        # Signer subsets and terminal drain hashes must not affect genesis identity.
+    def epoch_start_block(self, boundary: Digest, epoch: int, domain: int) -> Block:
+        # Signer subsets and terminal drain hashes must not affect epoch-start identity.
         return Block(0, NO_PROPOSER, QC(boundary, self.view(boundary), frozenset()),
                      0, epoch, self.height(boundary) + 2, domain, self.block(boundary).payload_at)
 
     def install_root(self, block: Block, terminal: QC) -> None:
         assert block.justif is not None
         boundary = self.qc_of(block.justif).digest
-        if block != self.synthetic_root(boundary, self.src(boundary) + 1, block.domain):
-            raise ValueError("incorrect synthetic root")
+        if block != self.epoch_start_block(boundary, self.src(boundary) + 1, block.domain):
+            raise ValueError("incorrect epoch-start block")
         if block.digest in self:
             return
         d = Tree.add(self, block)
@@ -92,7 +92,7 @@ class DiemTree(Tree):
 
 
 class DiemCommittees(Committees):
-    """Epoch queries use the same agnostic provider, with activation owned by Diem."""
+    """Epoch queries use the same agnostic provider, with activation owned by the Finality gated router."""
 
     def __init__(self, tree: Tree, gamma: Gamma) -> None:
         super().__init__(tree, gamma)
@@ -193,7 +193,7 @@ class DiemRouter:
     def finalise(self, digest: Digest, by_view: int) -> list[Output]:
         if self._last is None or self.tree.height(digest) > self.tree.height(self._last):
             if self._last is not None and self.tree.ancestor_at(digest, self.tree.height(self._last)) != self._last:
-                raise ValueError("epoch proof conflicts with finalized history")
+                raise ValueError("boundary-finalisation proof conflicts with finalized history")
             self._last = digest
             self.instance.last_finalised = digest
             return [Finalised(self.epoch, digest, by_view)]
@@ -202,9 +202,10 @@ class DiemRouter:
     def install(self, now: float, proof: EpochChange) -> list[Output]:
         old = self.epoch
         out = self.finalise(proof.boundary, proof.qc.view)
+        # Keep this hash-domain tag stable; it is not a protocol-facing term.
         domain = digest_of("diem-genesis", self.tree.root, old + 1,
                            self.committees.committee(old + 1).members)
-        root = self.tree.synthetic_root(proof.boundary, old + 1, domain)
+        root = self.tree.epoch_start_block(proof.boundary, old + 1, domain)
         self.tree.install_root(root, proof.qc)
         self.proofs[old] = proof
         self.epoch += 1
@@ -246,7 +247,7 @@ class DiemNode(Node):
                 self._future.append(msg)
             return []
         if len(msg.chain) < 2 or msg.chain[0].digest != msg.boundary or msg.chain[-1].digest != msg.qc.digest:
-            return [Dropped(msg, "malformed epoch proof")]
+            return [Dropped(msg, "malformed boundary-finalisation proof")]
         # Headers carry their normal old-epoch justifications. Missing ancestry is parked,
         # exactly like ordinary proposals; receiving a proof does not manufacture votes.
         for block in msg.chain:

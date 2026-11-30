@@ -21,6 +21,31 @@ Finality gated baseline and finality evidence. The primary metric is submission
 to first collected QC evidence finalising the transaction's block, including
 finality by inheritance. It excludes later client notification.
 
+## Terminology
+
+The public protocol names follow the paper: **Torch**, **Finality gated** and
+**static FHS**. Stable internal identifiers remain `torch`, `diem` and `b0` so
+existing commands, configurations and saved results continue to work.
+
+- **Boundary-finalisation proof** (`EpochChange`): the outgoing committee's
+  evidence that its last payload block is finalised.
+- **Synthetic epoch-start QC**: the certificate constructed locally after
+  verifying that proof, as described in Appendix E. Its subject is represented
+  internally by an **epoch-start block** (`DiemTree.epoch_start_block`), with no
+  payload or additional execution height. It is not a network proposal.
+- `EpochInstalled`: a local event recording acceptance of the proof and
+  initialisation of the next epoch; it adds no communication phase.
+- `domain`: an internal hash input binding the epoch-start block's identity to
+  the chain, epoch and committee; it is not a separate protocol object.
+- `Anchor`: a replay-harness starting block, generalising genesis so a test can
+  begin at the paper's illustrated schedule. It is not an additional Torch rule.
+- `b1`, `b3` and `t-1c`: diagnostic variants, not alternative names for the
+  Finality gated baseline used in the paper. `Watchdog` is a test progress monitor.
+
+We use **outgoing committee** and **incoming committee**, following the
+submitted paper. The **Intent synchroniser**, **execution height**, **minimum
+payload interval** and **measurement marker** follow Appendix E's terminology.
+
 ## Install and test
 
 Requires Python 3.12+ and [uv](https://docs.astral.sh/uv/).
@@ -88,9 +113,11 @@ chain. Certification during a finality stall is distinct from finalised throughp
 Payload intervals constrain payload construction; empty drains remain unpaced.
 
 `results/` contains the reference CSVs, metadata and validation records, excluding
-resumable caches and local logs. Provenance fields describe the original runs. Source fingerprints, network
-checksums and configurations are retained; historical commit identifiers
-are withheld for anonymous review.
+resumable caches and local logs. Imported-result metadata records the corresponding
+code revision in this repository as `simulator_commit`; it does not identify the
+historical run commit. Collection-time source fingerprints, network checksums and
+configurations are retained. Future runs record their actual checkout as
+`source_commit`.
 `data/reviewed_accepted_blocks.csv` and its provenance record the accepted block
 classifications used to explain example traces; they are not simulator inputs.
 

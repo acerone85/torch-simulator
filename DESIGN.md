@@ -4,6 +4,10 @@ The simulator runs the paper's algorithms for Torch, for static Fast-HotStuff an
 finality-gated baseline, on one protocol core. Section 12 gives the build order and says which
 steps are built.
 
+This document includes the original simulator design and earlier diagnostic
+experiments. README.md defines the current terminology and evaluation entry
+points; Section 6 distinguishes Finality gated from the earlier B1 ablation.
+
 ## 1. Principles
 
 1. **The protocol code does no I/O.** A node is a function from an input (a delivered message or
@@ -241,31 +245,27 @@ shared generator; per-link sequences stay paired while protocols send matching m
 on a link and diverge only where handoff traffic differs. This removes most of the
 between-protocol variance from the comparisons.
 
-## 6. The three protocols
+## 6. Protocols and diagnostic variants
 
-- **T (Torch):** `Rules()` as in the paper.
-- **B0 (static FHS):** `fhs.Instance` driven directly, with no overlay, one committee, and the
-  view order on QCs. A differential test checks that Torch with `minlen = ∞`, on a universe of
-  one pool, produces the same trace as B0 under the same seed. This is the cheapest strong
-  check that the overlay leaves FHS unchanged within an epoch.
-- **B1 (finality-gated drain, best form):** Torch's rules with `payload_above_snapshot = false`
-  and L = M.
+The current evaluation compares **Torch**, **Finality gated** and **static FHS**,
+as in the paper. Stable internal names are `torch`, `diem` and `b0` respectively.
 
-The last point needs an argument. In its best form the drain
-puts the boundary block B_H at height s+L−2, has the old committee propose empty blocks above
-it, and lets the new committee start on a proof that B_H is final. The earliest such proof is a
-QC for an empty block that extends its parent at the consecutive view, at height s+L−1 or
-above, delivered to every incoming member. That is the condition under which Torch's attempt is
-certified, at the same heights when L = M. Torch and B1 then differ only in whether the
-blocks above the snapshot carry payload, which is the cost of gating on finality and nothing
-else. B1 inherits fanout, the old committee's retry and the new committee's recovery, so no
-failure mode is charged to the baseline that Torch avoids by other means. Truncation has no
-effect on B1, since nothing above B_H carries payload.
+- **Torch:** `Rules()` implements the paper's protocol.
+- **Static FHS (`b0`, historically B0):** `fhs.Instance` runs directly, without
+  the Torch overlay, using one committee and view-based QC ordering. A differential
+  test checks that Torch with `minlen = infinity` and one committee has the same
+  trace under the same seed.
+- **Finality gated (`diem`):** the Diem-style baseline uses fixed payload
+  boundaries, payload-free drains, outgoing-committee boundary-finalisation proof
+  broadcast and a synthetic epoch-start QC. See `DIEM.md` for precise rules.
+- **B1 (`b1`, diagnostic):** Torch with `payload_above_snapshot = false` and
+  `L = M`. It retains Torch's vote fanout, outgoing-committee retry and
+  incoming-committee recovery. It is a payload-suppression ablation, not the
+  paper's Finality gated baseline. The no-failure test checks one payload-free
+  view per handoff and the first new-epoch block at view `v+2`.
 
-A reader may object that the baseline is Torch with the payload removed. That is the point:
-the baseline takes its most favourable form. The M2 completion test checks the form: one
-payload-free view per handoff when no view fails, and the first block of the new epoch at view
-v+2.
+B3 and T-1c are also diagnostic variants, retained for earlier experiments and
+ablation tests. Their implementation labels are not additional paper protocols.
 
 ## 7. Pacemaker
 

@@ -15,7 +15,7 @@ class Rules:
     """Protocol parameters and ablation switches. Defaults match Torch as specified.
 
     - `minlen`: minimum epoch length M (>= 3, or INFINITY for static FHS).
-    - `payload_above_snapshot`: false in the finality-gated baseline B1.
+    - `payload_above_snapshot`: false in the B1 payload-suppression ablation.
     - `boundary_fanout`: false in single-collector variant T-1c (ablation (g)).
     - `snapshot_offset`: shifts committee-derivation snapshot height (ablation (a): +1).
     - `epoch_locking`: false lifts epoch locking from SafeProposal (ablation (b)).

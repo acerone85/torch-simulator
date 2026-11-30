@@ -53,7 +53,7 @@ class FailedLeader:
         return [out for out in self.node.handle(now, inp) if not self._discard(out)]
 
     def _failed(self, epoch: int, view: int) -> bool:
-        # Diem restarts views each epoch; do not replay the same failed views forever.
+        # Finality gated restarts views each epoch; do not replay the same failed views forever.
         key = digest_of("diem-failed-view", epoch, view) if self.node.tree.rules.handoff == "diem" else view
         return self._fails(key)
 

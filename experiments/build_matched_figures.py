@@ -272,7 +272,7 @@ def build(source: Path, out: Path, compile_pdf: bool) -> None:
         for name in ('runs.csv','summary.csv','metadata.json')})
     hashes.update({'../../data/'+name:hashlib.sha256((SIM/'data'/name).read_bytes()).hexdigest()
         for name in ('reviewed_accepted_blocks.csv','reviewed_accepted_blocks.provenance.json')})
-    (out/'figure_manifest.json').write_text(json.dumps({'inputs':hashes,'source_commit_recorded_at_run':metadata['source_commit'],
+    (out/'figure_manifest.json').write_text(json.dumps({'inputs':hashes,'simulator_commit':metadata.get('simulator_commit', metadata.get('source_commit')),
             'simulation_source_sha256':metadata['source_sha256'],'simulations':len(raw),'summary_points':len(rows),
             'uncertainty':'observed minimum and maximum across three seeds; not confidence intervals',
             'source':'results/matched_handoff','generation':'python experiments/build_matched_figures.py --compile'},indent=2)+'\n')

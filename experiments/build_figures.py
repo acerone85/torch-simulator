@@ -398,7 +398,7 @@ def build_table_cost_per_handoff(
         "% Requires \\usepackage{booktabs} and \\usepackage{graphicx}.",
         "\\begin{table}[t]",
         "\\centering",
-        "\\caption{Primary per-handoff cost comparison for B0 (static FHS), B1 (finality-gated drain), and Torch. "
+        "\\caption{Primary per-handoff cost comparison for B0 (static FHS), B1 (payload-suppression ablation), and Torch. "
         "Values report across-seed medians with 95\\% bootstrap confidence intervals where non-degenerate; "
         "happy-path parentheses show closed-form predictions. Extra messages/attempt ($n(n-1)$) are cross-checked against E5.}",
         "\\label{tab:cost-per-handoff}",

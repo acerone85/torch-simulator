@@ -80,7 +80,7 @@ def try_finalise(inst: Instance, digest: Digest) -> Digest | None:
 
 
 def drain(payload: Payload) -> Payload:
-    """The payload policy of the finality-gated baseline B1 (design §6), applied when
+    """The payload policy of the B1 payload-suppression ablation (design §6), applied when
     `payload_above_snapshot` is false: a block of an epoch above its snapshot carries no
     payload. The blocks of the next epoch start below their own snapshot, so they carry
     payload again."""
