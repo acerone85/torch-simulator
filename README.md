@@ -90,6 +90,9 @@ uv run --frozen python experiments/run_matched_handoff.py
 uv run --frozen python experiments/run_throughput.py
 uv run --frozen python experiments/run_prolonged_throughput.py
 uv run --frozen python experiments/run_large_epoch_capacity.py
+uv run --frozen python experiments/run_matched_handoff.py --config experiments/healthy_finality_100.toml --out results/healthy_finality_100
+uv run --frozen python experiments/run_matched_handoff.py --config experiments/healthy_finality_1000.toml --out results/healthy_finality_1000
+uv run --frozen python experiments/run_prolonged_throughput.py --config experiments/prolonged_epoch_100.toml --out results/prolonged_epoch_100
 uv run --frozen python experiments/build_matched_figures.py
 ```
 
@@ -106,6 +109,23 @@ with epoch parameters 5/10/20/50. The prolonged experiment adds 324 runs with
 certified/finalised counts, inclusion backlog and latency cohorts. The large-epoch
 healthy sweep adds 108 runs at epoch parameters 100/1000/10000. At 10000 it uses
 one warmup and two measured epochs; other sizes use three and twenty.
+
+Additional healthy finality measurements at minimum epoch lengths 100 and 1000
+are documented in [results/HEALTHY_FINALITY.md](results/HEALTHY_FINALITY.md),
+including reproduction commands, all percentile comparisons and cohort scope.
+
+The 100-block-epoch stall illustration uses
+`experiments/prolonged_epoch_100.toml` and `results/prolonged_epoch_100/`.
+Reproduce it with `uv run --frozen python experiments/run_prolonged_throughput.py
+--config experiments/prolonged_epoch_100.toml --out results/prolonged_epoch_100`.
+It retains 200 ms pacing, a 120 s stall, 50% reference load and three seeds.
+
+The figure builder also produces `fig_main_overview.tex` (the 100-block stall
+comparison, including signed mean finality-latency differences from static FHS)
+and `table_healthy_long_epochs.tex` (all 100/1000-block healthy percentile cells).
+Both are included in the standalone plot collection. `figure_manifest.json`
+records input hashes for all three additional datasets and configurations,
+the generator sources, and output hashes for the generated TeX figures/tables.
 
 Useful certification/inclusion counts only transactions on the eventual finalised
 chain. Certification during a finality stall is distinct from finalised throughput.

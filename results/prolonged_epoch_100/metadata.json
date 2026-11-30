@@ -1,0 +1,36 @@
+{
+  "config": {
+    "pacing_ms": [
+      200
+    ],
+    "loss_s": [
+      120
+    ],
+    "load_pct": [
+      50
+    ],
+    "window_s": 150.0,
+    "recovery_s": 30.0,
+    "limit_s": 1500.0,
+    "n": 16,
+    "minlen": 100,
+    "capacity": 100,
+    "seeds": 3,
+    "workers": 4,
+    "submission_bin_s": 5.0
+  },
+  "source_sha256": "d65bf76e8bbe7517ebd49363bc03bab6f0bf049e327156480765c7a2c6c684ff",
+  "block_events_file": "block_events.csv.gz",
+  "block_events_compression": "gzip",
+  "network_matrix_sha256": "24af4b8bd6760463de05e20f338b6dc68155485892fe004dc6028c9446def4cc",
+  "runs": 9,
+  "schedule": "unchanged alternating_burst_rules: remote consecutive-link proposals, their votes and selected NewViews held until origin+D; recovery proposals remain deliverable",
+  "timers": "unchanged matched runner: tau=max(8*delta,I+4*delta), slow=3*tau, cap=64*tau; Intent synchroniser unchanged",
+  "intervals": "loss [0,D), recovery [D,D+30); three equal thirds of loss; all endpoints at integer seconds",
+  "transactions": "identical arrivals per cell during 150s; eventual-final-chain certification and first sufficient finality evidence; continue background traffic until complete cohort finalises",
+  "buildup_snapshot": "immediately before release at t=D; count submissions and events strictly before D; eventual-final-chain inclusion, not a live local mempool",
+  "buildup_latency": "accepted proposal time minus submission; first sufficient finality evidence minus accepted proposal time; means decompose per transaction, percentiles do not add",
+  "submission_cohorts": "left-closed/right-open relative submission times; terminal t=W retained; during_stall [0,D), after_stall [D,W], first_recovery [D,D+recovery_s) unless ending at W",
+  "initial_queue": "empty; no offered workload before the selected epoch-1 boundary/snapshot QC or static marker",
+  "seed_summary": "median of three per-run counts or rates, min/max also recorded; no pooling"
+}

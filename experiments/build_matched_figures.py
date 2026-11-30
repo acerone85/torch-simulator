@@ -250,15 +250,22 @@ def build(source: Path, out: Path, compile_pdf: bool) -> None:
     throughput_source = SIM/'results/throughput'
     throughput_section(throughput_source, out)
     buildup_section(SIM/'results/prolonged_throughput', out)
-    panels = ['fig_matched_summary', 'fig_matched_p50', 'fig_matched_p95',
+    from recent_evaluation_figures import overview_tex, healthy_epoch_table_tex
+    (out/'fig_main_overview.tex').write_text(overview_tex(SIM/'results/prolonged_epoch_100'))
+    (out/'table_healthy_long_epochs.tex').write_text(healthy_epoch_table_tex({
+        m: SIM/f'results/healthy_finality_{m}' for m in (100, 1000)}))
+    panels = ['fig_main_overview', 'table_healthy_long_epochs', 'fig_matched_summary', 'fig_matched_p50', 'fig_matched_p95',
               'fig_matched_p99', 'fig_matched_timeline', 'fig_throughput',
               'fig_buildup_profile', 'table_matched_complete',
               'table_accepted_block_categories', 'table_buildup_components']
     inputs = '\\clearpage\n'.join('\\input{'+name+'}\n' for name in panels)
     doc = (r"\documentclass[10pt,a4paper]{article}\usepackage[margin=24mm]{geometry}" +
            r"\usepackage[T1]{fontenc}\usepackage{microtype,amssymb,textcomp,float,colortbl}" +
-           r"\usepackage{pgfplots,booktabs,longtable}\usepgfplotslibrary{groupplots}" +
+           r"\usepackage{pgfplots,booktabs,longtable,adjustbox}\usepgfplotslibrary{groupplots}\usetikzlibrary{calc}" +
            r"\usepackage[colorlinks]{hyperref}\pgfplotsset{compat=1.18}" +
+           r"\providecommand{\evaluationplot}[1]{#1}"
+           r"\providecommand{\evaluationtablerules}{\arrayrulecolor{gray!65}}"
+           r"\providecommand{\evaluationrulecolor}{\color{black}}" +
            r"\begin{document}\section*{Torch simulator: experiment figures}" +
            inputs + r"\end{document}")
     (out/'simulation_figures.tex').write_text(doc+'\n')
@@ -270,10 +277,18 @@ def build(source: Path, out: Path, compile_pdf: bool) -> None:
         for name in ('runs.csv','series.csv','summary.csv','metadata.json','backlog.csv','cohorts.csv','submission_bins.csv','block_events.csv.gz')})
     hashes.update({'../large_epoch_capacity/'+name:hashlib.sha256((SIM/'results/large_epoch_capacity'/name).read_bytes()).hexdigest()
         for name in ('runs.csv','summary.csv','metadata.json')})
+    for folder in ('prolonged_epoch_100', 'healthy_finality_100', 'healthy_finality_1000'):
+        hashes.update({'../'+folder+'/'+path.name: hashlib.sha256(path.read_bytes()).hexdigest()
+                       for path in sorted((SIM/'results'/folder).iterdir()) if path.is_file()})
+    for name in ('prolonged_epoch_100.toml', 'healthy_finality_100.toml', 'healthy_finality_1000.toml',
+                 'recent_evaluation_figures.py', 'build_matched_figures.py'):
+        hashes['../../experiments/'+name] = hashlib.sha256((SIM/'experiments'/name).read_bytes()).hexdigest()
     hashes.update({'../../data/'+name:hashlib.sha256((SIM/'data'/name).read_bytes()).hexdigest()
         for name in ('reviewed_accepted_blocks.csv','reviewed_accepted_blocks.provenance.json')})
     (out/'figure_manifest.json').write_text(json.dumps({'inputs':hashes,'simulator_commit':metadata.get('simulator_commit', metadata.get('source_commit')),
             'simulation_source_sha256':metadata['source_sha256'],'simulations':len(raw),'summary_points':len(rows),
+            'additional_simulations': {'prolonged_epoch_100':9, 'healthy_finality_100':144, 'healthy_finality_1000':144},
+            'generated_outputs':{name+'.tex':hashlib.sha256((out/(name+'.tex')).read_bytes()).hexdigest() for name in panels},
             'uncertainty':'observed minimum and maximum across three seeds; not confidence intervals',
             'source':'results/matched_handoff','generation':'python experiments/build_matched_figures.py --compile'},indent=2)+'\n')
     if compile_pdf:

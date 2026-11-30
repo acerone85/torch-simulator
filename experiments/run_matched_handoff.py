@@ -222,6 +222,14 @@ def run(config: Path, out: Path) -> None:
             fingerprint.update(f.relative_to(SIM).as_posix().encode())
             fingerprint.update(f.read_bytes())
     fingerprint.update(config.read_bytes())
+    calibration_source = (SIM / spec['calibrations_from']
+                          if 'calibrations_from' in spec else None)
+    if calibration_source is not None:
+        fingerprint.update(calibration_source.read_bytes())
+    reference_capacities = (
+        {float(r['pacing_ms']): float(r['capacity'])
+         for r in json.loads(calibration_source.read_text())['calibrations']}
+        if calibration_source is not None else None)
     from torchsim.sim.wan import CLOUDPING_MATRIX_PATH
     fingerprint.update(CLOUDPING_MATRIX_PATH.read_bytes())
     source_hash = fingerprint.hexdigest()
@@ -231,7 +239,9 @@ def run(config: Path, out: Path) -> None:
     jobs = []
     for pace in spec['pacing_ms']:
         path = cache/f'calibration-{pace}.json'
-        if path.exists():
+        if reference_capacities is not None:
+            mu = reference_capacities[float(pace)]
+        elif path.exists():
             mu = float(json.loads(path.read_text())['capacity'])
         else:
             calibration_values = [run_case(Case('healthy_capacity', 'b0', s, n=spec['n'],

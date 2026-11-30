@@ -1,0 +1,4 @@
+protocol,first_tx,last_tx,kind,src,proposed_relative_s,certified_relative_s,final_relative_s,final_witness_view
+finality-gated,1,8,first,2,0.8049523084398515,0.9457036086960215,1.9686294819885006,2
+finality-gated,9,18,ordinary,2,1.8049523084398515,1.9686294819885006,2.968221588817869,3
+finality-gated,19,28,ordinary,2,2.8049523084398515,2.968221588817869,3.9291175027551617,4
