@@ -33,7 +33,7 @@ class Rules:
     truncation: bool = True
     stop_offset: int = 1
     view_only_qc_order: bool = False
-    handoff: Literal["torch", "diem"] = "torch"
+    handoff: Literal["torch", "finality-gated"] = "torch"
     payload_interval: float = 0.0  # Minimum parent-payload spacing, in simulated seconds.
 
     def __post_init__(self) -> None:

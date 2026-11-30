@@ -50,7 +50,7 @@ def test_missing_transaction_range_is_rejected() -> None:
         buildup_measurements([block(3,3,1.5,1.7,5)],0,2,4,2,1,2)
 
 
-@pytest.mark.parametrize('protocol',['torch','diem','b0'])
+@pytest.mark.parametrize('protocol',['torch','finality-gated','b0'])
 def test_instrumentation_preserves_latencies_and_reconciles_cohorts(protocol: str,tmp_path: Path) -> None:
     path=tmp_path/'buildup.json'
     job=Job(protocol,0,200,6,50,20,n=4,minlen=5,window_s=12)

@@ -1,7 +1,0 @@
-duration_s,b0_payload_blocks,torch_payload_blocks,b1_payload_blocks,b0_payload_tx,torch_payload_tx,b1_payload_tx,b0_surviving_stretch,torch_surviving_stretch,b1_surviving_stretch,b0_orphaned_blocks,torch_orphaned_blocks,b1_orphaned_blocks,b0_empty_drain,torch_empty_drain,b1_empty_drain,b0_first_new_lag_s,torch_first_new_lag_s,b1_first_new_lag_s,torch_post_gst_recovery_s
-0,1,1,0,100,100,0,0,0,0,0,0,0,0,0,1,0.227411,0.225814,0.225814,0.225814
-1,1,1,0,100,100,0,0,0,0,0,0,0,0,0,1,1.225322,1.225814,1.225814,0.225814
-2,2,2,0,200,200,0,1,1,1,1,1,1,0,0,2,2.247316,2.249946,2.249946,0.249946
-5,3,3,0,300,300,0,2,2,2,2,2,2,0,0,3,5.225337,5.222382,5.222382,0.222382
-10,5,4,0,500,400,0,4,3,3,4,3,3,0,0,4,10.222195,10.251048,10.251048,0.251048
-30,14,11,0,1400,1100,0,13,10,10,13,10,10,0,0,11,30.24603,30.221313,30.221313,0.221313

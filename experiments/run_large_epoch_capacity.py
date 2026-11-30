@@ -8,7 +8,7 @@ from pathlib import Path
 from typing import Any
 SIM=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(SIM));sys.path.insert(0,str(Path(__file__).resolve().parent))
-from run_diem_comparison import Case
+from run_finality_gated_comparison import Case
 from run_throughput import capacity_worker
 from run_matched_handoff import EVALUATION_PROTOCOLS
 from torchsim.sim.traces import write_csv

@@ -19,10 +19,10 @@ from collections import defaultdict
 SIM = Path(__file__).resolve().parents[1]
 if str(SIM) not in sys.path:
     sys.path.insert(0, str(SIM))
-PROTOCOLS = ('torch', 'diem', 'b0')
-LABELS = {'torch':'Torch', 'diem':'Finality gated', 'b0':'Static FHS'}
+PROTOCOLS = ('torch', 'finality-gated', 'b0')
+LABELS = {'torch':'Torch', 'finality-gated':'Finality-gated', 'b0':'Static FHS'}
 STYLES = {'torch': 'color=TorchBlue,mark=*,solid',
-          'diem': 'color=GatedOrange,mark=triangle*,densely dashed',
+          'finality-gated': 'color=GatedOrange,mark=triangle*,densely dashed',
           'b0': 'color=StaticGray,mark=square*,dashdotted'}
 COLORS = r"""\definecolor{TorchBlue}{HTML}{0072B2}
 \definecolor{GatedOrange}{HTML}{D55E00}
@@ -119,7 +119,7 @@ def summary_tex(rows: list[dict[str,float | str]]) -> str:
     for proto in PROTOCOLS:
         tex += [series(rows,metric='p95',x='loss_s',protocol=proto,fixed={'pacing_ms':1000,'load_pct':50})]
     tex += [r'\end{groupplot}\end{tikzpicture}',r'\par\pgfplotslegendfromname{leg:matched-main}',
-            r'\caption{Transaction-finality latency for Torch, Finality gated and static FHS '
+            r'\caption{Transaction-finality latency for Torch, Finality-gated and static FHS '
             r'at 50\% of the static-FHS reference throughput. '
             r'(a) Healthy communication ($D=0$) with varying minimum payload interval $I$. '
             r'(b) Varying finality-loss duration $D$ with $I=1000$\,ms. '
@@ -176,7 +176,7 @@ def tables_tex(rows: list[dict[str,float | str]]) -> str:
     group=r'r|>{\columncolor[gray]{0.94}}r|>{\columncolor[gray]{0.87}}r'
     headings=(r'\multicolumn{3}{|c'+separator+r'}{Parameters}&'
               +r'\multicolumn{3}{c'+separator+r'}{Torch}&'
-              +r'\multicolumn{3}{c'+separator+r'}{Finality gated}&'
+              +r'\multicolumn{3}{c'+separator+r'}{Finality-gated}&'
               +r'\multicolumn{3}{c|}{Static FHS}\\\hline')
     header=[r'\hline',headings,
             r'$I$ (ms)&$D$ (s)&$\rho$ (\%)&p50&p95&p99&p50&p95&p99&p50&p95&p99\\\hline']
@@ -208,7 +208,7 @@ def timeline_tex(source: Path) -> str:
     for i, proto in enumerate(PROTOCOLS):
         row = next(r for r in records if r['protocol']==proto and r['first_tx']=='1')
         y = 2-i
-        col = {'torch':'TorchBlue','diem':'GatedOrange','b0':'StaticGray'}[proto]
+        col = {'torch':'TorchBlue','finality-gated':'GatedOrange','b0':'StaticGray'}[proto]
         proposed = float(row['proposed_relative_s'])
         qc = float(row['certified_relative_s'])
         final = float(row['final_relative_s'])

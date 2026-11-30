@@ -1,4 +1,4 @@
-"""Matched arrival cohorts for Torch, Diem and static FHS at a boundary-QC-triggered disturbance.
+"""Matched arrival cohorts for Torch, Finality-gated and static FHS at a boundary-QC-triggered disturbance.
 
 All protocols receive tx k at origin+k/rate. Origin is the first collected QC for
 an epoch-1 boundary/snapshot, with an empty mempool before origin. Observe the same
@@ -28,9 +28,9 @@ if str(SIM) not in sys.path:
 if str(Path(__file__).resolve().parent) not in sys.path:
     sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from run_diem_comparison import Case, collector_for, run_case
+from run_finality_gated_comparison import Case, collector_for, run_case
 from torchsim.chain import GENESIS, Tags, Tree, snapshot_height
-from torchsim.diem import DiemTree
+from torchsim.finality_gated import FinalityGatedTree
 from torchsim.node import Direct, FormedQC, Input, Output
 from torchsim.run import Config, build, make_delay
 from torchsim.sim.observer import Invariants
@@ -39,7 +39,7 @@ from torchsim.sim.traces import BlockTraceRow, LatencyStats, TraceCollector, com
 from torchsim.sync import IntentSynchroniser
 from torchsim.types import Digest
 
-EVALUATION_PROTOCOLS = ("torch", "diem", "b0")
+EVALUATION_PROTOCOLS = ("torch", "finality-gated", "b0")
 
 
 @dataclass(frozen=True)
@@ -138,7 +138,7 @@ def run_job(job: Job, *, trace_out: Path | None = None,
                 if job.protocol == "b0":
                     boundary = tree.height(d) == 2*job.minlen-2
                 else:
-                    boundary = (tree.is_boundary(d) if isinstance(tree, DiemTree) else
+                    boundary = (tree.is_boundary(d) if isinstance(tree, FinalityGatedTree) else
                             tree.height(d) == snapshot_height(tree.estart(d), cfg.minlen))
                 if boundary and (job.protocol == "b0" or tree.src(d) == 1):
                     arrivals.origin = now
@@ -154,11 +154,11 @@ def run_job(job: Job, *, trace_out: Path | None = None,
     for process in engine.nodes.values():
         assert isinstance(process, IntentSynchroniser)
         router = process.node.router
-        from torchsim.diem import DiemRouter
+        from torchsim.finality_gated import FinalityGatedRouter
         from torchsim.torch import Overlay, drain
         if isinstance(router, Direct):
             router.instance._payload = arrivals.payload
-        elif isinstance(router, DiemRouter):
+        elif isinstance(router, FinalityGatedRouter):
             router.payload = arrivals.payload
         else:
             assert isinstance(router, Overlay)
@@ -259,7 +259,7 @@ def run(config: Path, out: Path) -> None:
     table = ['Values are median across seeds of per-run p50 / p95 / p99, in milliseconds.',
              'Identical tx stream for all three protocols, anchored at boundary QC (static FHS: virtual height marker); empty initial queue.',
              'Load percentage uses static-FHS capacity; 100% can overload rotating protocols.',
-             '', '| Pace ms | Loss s | Load % | Torch p50/p95/p99 | Diem p50/p95/p99 | Static FHS p50/p95/p99 |',
+             '', '| Pace ms | Loss s | Load % | Torch p50/p95/p99 | Finality-gated p50/p95/p99 | Static FHS p50/p95/p99 |',
              '|---:|---:|---:|---:|---:|---:|']
     for pace in spec['pacing_ms']:
         for loss in spec['loss_s']:

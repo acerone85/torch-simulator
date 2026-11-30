@@ -3,7 +3,7 @@
   "parameter_cells": 36,
   "protocols": [
     "torch",
-    "diem",
+    "finality-gated",
     "b0"
   ],
   "one_second_bins": 48600,
@@ -11,7 +11,7 @@
   "all_counts_rates_and_seed_summaries_verified": true,
   "torch_useful_certifications_in_every_third_of_every_run": true,
   "static_fhs_useful_certifications_in_every_third_of_every_run": true,
-  "diem_certifications_during_loss_zero": true,
+  "finality-gated_certifications_during_loss_zero": true,
   "all_protocol_finalisations_during_loss_zero": true,
   "consensus_scheduler_and_synchroniser_unchanged": true,
   "full_suite_passed": 361,

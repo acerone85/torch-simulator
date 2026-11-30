@@ -1,4 +1,4 @@
-"""Finality gated handoff over FHS, adapted from Diem and activated from genesis.
+"""Finality-gated handoff over the shared Fast-HotStuff core, activated from genesis.
 
 Execution height advances on payload proposals (including zero-transaction payloads),
 never on drains or epoch-start blocks. Outgoing collectors certify drains and broadcast
@@ -18,17 +18,17 @@ from torchsim.node import Dropped, Node, Output
 from torchsim.rules import Rules
 from torchsim.torch import Activated, Completed
 from torchsim.types import (
-    NO_PROPOSER, QC, AggQC, Block, Broadcast, Digest, EpochChange, EpochInstalled,
+    EPOCH_START_HASH_NAMESPACE, NO_PROPOSER, QC, AggQC, Block, Broadcast, Digest, EpochChange, EpochInstalled,
     Message, Propose, Send, digest_of, referenced,
 )
 
 
-class DiemTree(Tree):
+class FinalityGatedTree(Tree):
     """Consensus ancestry plus a separate fixed execution-height counter."""
 
     def __init__(self, root: Anchor, rules: Rules) -> None:
-        if rules.handoff != "diem" or rules.minlen == float("inf"):
-            raise ValueError("Finality gated needs a finite epoch length")
+        if rules.handoff != "finality-gated" or rules.minlen == float("inf"):
+            raise ValueError("Finality-gated needs a finite epoch length")
         super().__init__(root, rules)
         self.length = int(rules.minlen)
         self.execution_heights: dict[Digest, int] = {self.root: 0}
@@ -91,8 +91,8 @@ class DiemTree(Tree):
         self.roots[block.tgt] = d
 
 
-class DiemCommittees(Committees):
-    """Epoch queries use the same agnostic provider, with activation owned by the Finality gated router."""
+class FinalityGatedCommittees(Committees):
+    """Epoch queries use the same agnostic provider, with activation owned by the Finality-gated router."""
 
     def __init__(self, tree: Tree, gamma: Gamma) -> None:
         super().__init__(tree, gamma)
@@ -102,7 +102,7 @@ class DiemCommittees(Committees):
     def committee(self, epoch: int) -> Committee:
         committee = self.gamma.fixed(epoch)
         if committee is None:
-            raise ValueError("Diem benchmark provider must answer arbitrary epoch queries")
+            raise ValueError("Finality-gated benchmark provider must answer arbitrary epoch queries")
         return committee
 
     def of_source(self, block: Digest) -> Committee:
@@ -112,10 +112,10 @@ class DiemCommittees(Committees):
         return self.committee(self.tree.tgt(block))
 
 
-class DiemAggregator(Aggregator):
+class FinalityGatedAggregator(Aggregator):
     def valid_qc(self, qc: QC) -> bool:
         tree = self._tree
-        assert isinstance(tree, DiemTree)
+        assert isinstance(tree, FinalityGatedTree)
         if qc.digest in tree.virtual:
             return qc.view == 0 and not qc.signers
         return super().valid_qc(qc)
@@ -126,10 +126,10 @@ def safe_proposal(inst: Instance, digest: Digest) -> bool:
             and inst.tree.src(digest) == inst.epoch)
 
 
-class DiemRouter:
+class FinalityGatedRouter:
     """One installed epoch at a time; a proof, never a Torch event, switches it."""
 
-    def __init__(self, me: int, tree: DiemTree, committees: DiemCommittees, payload: Payload) -> None:
+    def __init__(self, me: int, tree: FinalityGatedTree, committees: FinalityGatedCommittees, payload: Payload) -> None:
         self.me, self.tree, self.committees, self.payload = me, tree, committees, payload
         self.epoch = 0
         self.instance = self._instance(0, tree.root_qc())
@@ -138,7 +138,7 @@ class DiemRouter:
 
     def _instance(self, epoch: int, qc: QC) -> Instance:
         def payload(now: float, tree: Tree, parent: Digest, tags: Tags) -> int:
-            assert isinstance(tree, DiemTree)
+            assert isinstance(tree, FinalityGatedTree)
             if tree.execution_height(parent) == (epoch + 1) * tree.length:
                 return 0
             return self.payload(now, tree, parent, tags)
@@ -203,7 +203,7 @@ class DiemRouter:
         old = self.epoch
         out = self.finalise(proof.boundary, proof.qc.view)
         # Keep this hash-domain tag stable; it is not a protocol-facing term.
-        domain = digest_of("diem-genesis", self.tree.root, old + 1,
+        domain = digest_of(EPOCH_START_HASH_NAMESPACE, self.tree.root, old + 1,
                            self.committees.committee(old + 1).members)
         root = self.tree.epoch_start_block(proof.boundary, old + 1, domain)
         self.tree.install_root(root, proof.qc)
@@ -229,17 +229,17 @@ class DiemRouter:
         return self._last
 
 
-class DiemNode(Node):
-    def __init__(self, me: int, tree: DiemTree, committees: DiemCommittees, router: DiemRouter) -> None:
+class FinalityGatedNode(Node):
+    def __init__(self, me: int, tree: FinalityGatedTree, committees: FinalityGatedCommittees, router: FinalityGatedRouter) -> None:
         super().__init__(me, tree, committees, router)
-        self.aggregator = DiemAggregator(me, tree, committees)
+        self.aggregator = FinalityGatedAggregator(me, tree, committees)
         self._future: list[EpochChange] = []
 
     def _deliver(self, now: float, msg: Message) -> list[Output]:
         if not isinstance(msg, EpochChange):
             return super()._deliver(now, msg)
         router, tree = self.router, self.tree
-        assert isinstance(router, DiemRouter) and isinstance(tree, DiemTree)
+        assert isinstance(router, FinalityGatedRouter) and isinstance(tree, FinalityGatedTree)
         if msg.epoch < router.epoch:
             return []
         if msg.epoch > router.epoch:
@@ -283,7 +283,7 @@ class DiemNode(Node):
         return out
 
 
-def diem_node(me: int, rules: Rules, gamma: Gamma, *, payload: Payload) -> DiemNode:
-    tree = DiemTree(GENESIS, rules)
-    committees = DiemCommittees(tree, gamma)
-    return DiemNode(me, tree, committees, DiemRouter(me, tree, committees, payload))
+def finality_gated_node(me: int, rules: Rules, gamma: Gamma, *, payload: Payload) -> FinalityGatedNode:
+    tree = FinalityGatedTree(GENESIS, rules)
+    committees = FinalityGatedCommittees(tree, gamma)
+    return FinalityGatedNode(me, tree, committees, FinalityGatedRouter(me, tree, committees, payload))

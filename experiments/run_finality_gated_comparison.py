@@ -1,7 +1,7 @@
 """Representative four-protocol comparison, retaining the B1 baseline.
 
 Uses the original workload, WAN matrix, intent synchronizer, fault/burst models and
-proposal-finalization metrics. Diem adds its fixed execution-height boundary and proof
+proposal-finalization metrics. Finality-gated adds its fixed execution-height boundary and proof
 broadcast. Three seeds are a confidence check, not a replacement for a publication sweep.
 """
 from __future__ import annotations
@@ -27,11 +27,11 @@ if str(SIM) not in sys.path:
     sys.path.insert(0, str(SIM))
 
 from torchsim.chain import GENESIS, Tree, snapshot_height
-from torchsim.diem import DiemTree
+from torchsim.finality_gated import FinalityGatedTree
 from torchsim.fhs import Finalised
 from torchsim.node import FormedQC, Input, Output
 from torchsim.run import Config, DelayKind, build, make_delay, make_gamma
-from torchsim.sim.diem_traces import DiemTraceCollector
+from torchsim.sim.finality_gated_traces import FinalityGatedTraceCollector
 from torchsim.sim.engine import Engine
 from torchsim.sim.observer import Invariants
 from torchsim.sim.scheduler import ScheduledNetwork, ScheduleRule, alternating_burst_rules
@@ -40,7 +40,7 @@ from torchsim.sim.traces import TraceCollector, compute_latency_stats, git_sha, 
 from torchsim.types import Broadcast, Digest, Propose
 from run_e8_load import calibrate_b0_capacity
 
-PROTOCOLS = ('b0', 'b1', 'torch', 'diem')
+PROTOCOLS = ('b0', 'b1', 'torch', 'finality-gated')
 
 
 class SharedSettings(TypedDict):
@@ -121,7 +121,7 @@ class Result:
 
 
 def collector_for(cfg: Config) -> TraceCollector:
-    collector = (DiemTraceCollector(cfg.rules, make_gamma(cfg)) if cfg.protocol == 'diem'
+    collector = (FinalityGatedTraceCollector(cfg.rules, make_gamma(cfg)) if cfg.protocol == 'finality-gated'
                  else TraceCollector(GENESIS, cfg.rules, gamma=make_gamma(cfg)))
     collector.qc_evidence_finality = cfg.qc_evidence_finality
     return collector
@@ -144,7 +144,7 @@ class Progress:
             if isinstance(out, Broadcast) and isinstance(out.msg, Propose):
                 b = out.msg.block
                 if now >= self.burst_end and b.payload < self.cfg.capacity:
-                    is_drain = (tree.is_drain(b.digest) if isinstance(tree, DiemTree) else
+                    is_drain = (tree.is_drain(b.digest) if isinstance(tree, FinalityGatedTree) else
                                 not self.cfg.rules.payload_above_snapshot and tree.height(b.digest) > snapshot_height(b.estart, self.cfg.rules.minlen))
                     if not is_drain:
                         self.nonfull.add(b.digest)
@@ -159,7 +159,7 @@ class Progress:
                         self.drained = at
                     at = tree.parent(at)
         # Match the original sweeps' generous silence allowance without comparing
-        # view numbers across Diem epoch resets.
+        # view numbers across Finality-gated epoch resets.
         if now - max(self.last_final, self.burst_end) > max(500 * self.cfg.delta, 10 * self.cfg.cap):
             raise AssertionError('finality progress watchdog')
 
@@ -188,7 +188,7 @@ class Probe:
         for out in outputs:
             if isinstance(out, FormedQC):
                 d = out.qc.digest
-                if isinstance(tree, DiemTree):
+                if isinstance(tree, FinalityGatedTree):
                     boundary = tree.src(d) == 1 and tree.is_boundary(d)
                 elif self.cfg.protocol == 'b0':
                     boundary = tree.height(d) == 2 * int(self.cfg.minlen) - 2
@@ -274,7 +274,7 @@ def run_case(case: Case) -> Result:
             window = [b for b in final if (case.warmup<=b.src<case.warmup+case.measured and not (b.src==case.warmup and b.kind=='first')) or (b.src==case.warmup+case.measured and b.kind=='first')]
             for h in selected:
                 first = next(b for b in final if b.src==h.epoch+1 and b.kind=='first')
-                if case.protocol=='diem':
+                if case.protocol=='finality-gated':
                     cohort += [b for b in final if b.height>=first.height and b.kind!='drain'][:9]
                 else:
                     assert h.snapshot_view is not None and h.first_new_view is not None
@@ -328,7 +328,7 @@ def cached_case(args: tuple[Case, Path]) -> Result:
 
 
 def run(out: Path, *, seeds: int | None=None, workers: int | None=None, config: Path | None=None) -> list[Result]:
-    config = config or Path(__file__).with_name('diem_comparison.toml')
+    config = config or Path(__file__).with_name('finality_gated_comparison.toml')
     spec = tomllib.loads(config.read_text())
     seeds = int(spec['seeds']) if seeds is None else seeds
     workers = int(spec['workers']) if workers is None else workers
@@ -436,8 +436,8 @@ def run(out: Path, *, seeds: int | None=None, workers: int | None=None, config: 
 
 def main() -> None:
     parser=argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--out',type=Path,default=Path('results/diem_comparison'))
-    parser.add_argument('--config',type=Path,default=Path(__file__).with_name('diem_comparison.toml'))
+    parser.add_argument('--out',type=Path,default=Path('results/finality_gated_comparison'))
+    parser.add_argument('--config',type=Path,default=Path(__file__).with_name('finality_gated_comparison.toml'))
     parser.add_argument('--seeds',type=int,default=None)
     parser.add_argument('--workers',type=int,default=None)
     args=parser.parse_args()

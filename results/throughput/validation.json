@@ -20,7 +20,7 @@
     ],
     "protocols": [
       "torch",
-      "diem",
+      "finality-gated",
       "b0"
     ],
     "seeds": 3

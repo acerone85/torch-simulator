@@ -11,12 +11,12 @@ def throughput_section(source: Path,out: Path) -> str:
     large=source.parent/'large_epoch_capacity'
     capacities+=list(csv.DictReader((large/'runs.csv').open()))
     epoch_parameters=sorted({int(r['minlen']) for r in capacities})
-    assert all(float(r['empty_blocks_per_handoff'])==(1 if r['protocol']=='diem' else 0) for r in capacities)
+    assert all(float(r['empty_blocks_per_handoff'])==(1 if r['protocol']=='finality-gated' else 0) for r in capacities)
     prolonged=source.parent/'prolonged_throughput'
     series=list(csv.DictReader((prolonged/'series.csv').open()))
     prolonged_summary=list(csv.DictReader((prolonged/'summary.csv').open()))
-    styles={'torch':'color=TorchBlue,mark=*','diem':'color=GatedOrange,mark=triangle*,densely dashed','b0':'color=StaticGray,mark=square*,dashdotted'}
-    labels={'torch':'Torch','diem':'Finality gated','b0':'Static FHS'}
+    styles={'torch':'color=TorchBlue,mark=*','finality-gated':'color=GatedOrange,mark=triangle*,densely dashed','b0':'color=StaticGray,mark=square*,dashdotted'}
+    labels={'torch':'Torch','finality-gated':'Finality-gated','b0':'Static FHS'}
     def capacity(proto: str,m: int,pace: int=0) -> float:
         return statistics.median(float(r['finalised_tx_per_s']) for r in capacities if r['protocol']==proto and int(r['minlen'])==m and float(r['payload_interval_ms'])==pace)
     def count(proto: str,loss: int,key: str) -> float:
@@ -40,7 +40,7 @@ def throughput_section(source: Path,out: Path) -> str:
                 vals.append((sec if kind=='certified' else sec-120,statistics.median(vs)))
             tex.append('\\addplot['+styles[proto]+',mark=none,line width=0.8pt] coordinates {(0,0) '+' '.join(f'({sec},{v:.9f})' for sec,v in vals)+'};')
     tex += [r'\end{groupplot}',r'\node[anchor=north] at ($(group c2r1.south)+(0,-1.0cm)$) {\pgfplotslegendfromname{leg:throughput}};',r'\end{tikzpicture}',
-        r'\caption{Direct transaction throughput for Torch, Finality gated and static FHS. (a) Saturated healthy runs, no payload pacing, epoch parameter $M\in\{5,10,20,50,100,1000,10000\}$. Each point is median finalised TPS over three seeds, with three warmup and 20 measured epochs for $M\leq1000$, and one warmup and two measured epochs for $M=10000$. (b,c) Prolonged disturbance with $I=200$\,ms, $D=120$\,s and 50\% reference load. Panel (b) covers the entire stall; panel (c) begins when finality is restored and covers the next 30\,s. Curves are medians across three seeds of cumulative counts at one-second endpoints, joined by straight segments. Certification counts include only transactions that eventually finalise; panel (c) counts first production of finality evidence. Both count transactions from the identical 150\,s submission set, not blocks; all protocols finalise zero transactions before recovery.}',r'\label{fig:direct-throughput}\end{figure}']
+        r'\caption{Direct transaction throughput for Torch, Finality-gated and static FHS. (a) Saturated healthy runs, no payload pacing, epoch parameter $M\in\{5,10,20,50,100,1000,10000\}$. Each point is median finalised TPS over three seeds, with three warmup and 20 measured epochs for $M\leq1000$, and one warmup and two measured epochs for $M=10000$. (b,c) Prolonged disturbance with $I=200$\,ms, $D=120$\,s and 50\% reference load. Panel (b) covers the entire stall; panel (c) begins when finality is restored and covers the next 30\,s. Curves are medians across three seeds of cumulative counts at one-second endpoints, joined by straight segments. Certification counts include only transactions that eventually finalise; panel (c) counts first production of finality evidence. Both count transactions from the identical 150\,s submission set, not blocks; all protocols finalise zero transactions before recovery.}',r'\label{fig:direct-throughput}\end{figure}']
     (out/'fig_throughput.tex').write_text('\n'.join(tex)+'\n')
     table=[]
     for pace in [0,200,500,1000]:

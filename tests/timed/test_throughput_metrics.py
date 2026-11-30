@@ -37,7 +37,7 @@ def test_zero_loss_duration_is_undefined_not_a_zero_rate() -> None:
     assert summary['recovery_finalised_tps']==1
 
 
-@pytest.mark.parametrize('protocol',['torch','diem','b0'])
+@pytest.mark.parametrize('protocol',['torch','finality-gated','b0'])
 def test_direct_counts_reconcile_with_complete_matched_cohort(protocol: str,tmp_path: Path) -> None:
     path=tmp_path/'counts.json'
     result=run_job(Job(protocol,0,200,2,50,20,n=4,minlen=4,window_s=4),throughput_out=path)
@@ -49,9 +49,9 @@ def test_direct_counts_reconcile_with_complete_matched_cohort(protocol: str,tmp_
         assert s['whole_'+kind+'_tps']==s['whole_'+kind+'_tx']/4
 
 
-@pytest.mark.parametrize('protocol',['torch','diem','b0'])
+@pytest.mark.parametrize('protocol',['torch','finality-gated','b0'])
 def test_saturated_rate_has_inspectable_numerator_and_denominator(protocol: str) -> None:
-    from run_diem_comparison import Case, run_case
+    from run_finality_gated_comparison import Case, run_case
     r=run_case(Case('healthy_capacity',protocol,0,n=4,minlen=5,warmup=1,measured=2,
                     delay_mode='cloudping_archive',qc_evidence_finality=True))
     assert r.measured_finalised_tx is not None and r.measured_finalised_tx > 0
@@ -62,7 +62,7 @@ def test_saturated_rate_has_inspectable_numerator_and_denominator(protocol: str)
 def test_repeated_certification_during_prolonged_loss(tmp_path: Path) -> None:
     from run_prolonged_throughput import interval_counts
     totals={}
-    for protocol in ['torch','diem','b0']:
+    for protocol in ['torch','finality-gated','b0']:
         path=tmp_path/(protocol+'.json')
         run_job(Job(protocol,0,200,60,50,100,n=4,minlen=5,window_s=90),throughput_out=path)
         bins=json.loads(path.read_text())['bins']
@@ -70,5 +70,5 @@ def test_repeated_certification_during_prolonged_loss(tmp_path: Path) -> None:
         assert all(t['finalised_tx']==0 for t in thirds)
         totals[protocol]=thirds
     assert all(t['certified_tx']>0 for t in totals['torch'])
-    assert all(t['certified_tx']==0 for t in totals['diem'])
+    assert all(t['certified_tx']==0 for t in totals['finality-gated'])
     assert all(t['certified_tx']>0 for t in totals['b0'])

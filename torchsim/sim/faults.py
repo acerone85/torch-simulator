@@ -12,7 +12,7 @@ from typing import Literal
 
 from torchsim.node import Input, Node, Output
 from torchsim.sim.crn import u01
-from torchsim.types import Broadcast, EpochChange, NewView, Propose, Send, digest_of
+from torchsim.types import EPOCH_FAILURE_HASH_NAMESPACE, Broadcast, EpochChange, NewView, Propose, Send, digest_of
 
 # What a failed view is (design §5 and §10). Under `withhold` the leader's proposal for the
 # view is discarded and its NewView still reports its QC: a view lost to delay. Under `mute`
@@ -53,8 +53,8 @@ class FailedLeader:
         return [out for out in self.node.handle(now, inp) if not self._discard(out)]
 
     def _failed(self, epoch: int, view: int) -> bool:
-        # Finality gated restarts views each epoch; do not replay the same failed views forever.
-        key = digest_of("diem-failed-view", epoch, view) if self.node.tree.rules.handoff == "diem" else view
+        # Finality-gated restarts views each epoch; do not replay the same failed views forever.
+        key = digest_of(EPOCH_FAILURE_HASH_NAMESPACE, epoch, view) if self.node.tree.rules.handoff == "finality-gated" else view
         return self._fails(key)
 
     def _discard(self, output: Output) -> bool:

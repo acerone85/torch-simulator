@@ -103,8 +103,8 @@ class Tree:
         return len(self._entries)
 
     def install_root(self, block: Block, terminal: QC) -> None:
-        """Only Finality gated admits epoch-start blocks with verified boundary-finalisation proofs."""
-        raise ValueError("epoch-start block outside Finality gated")
+        """Only Finality-gated admits epoch-start blocks with verified boundary-finalisation proofs."""
+        raise ValueError("epoch-start block outside Finality-gated")
 
     # --- what the tree knows about a block it holds
 
@@ -234,7 +234,7 @@ class Tree:
 
 def make_tree(root: Anchor, rules: Rules) -> Tree:
     """Select the protocol's ancestry model, including observation-only trees."""
-    if rules.handoff == "diem":
-        from torchsim.diem import DiemTree
-        return DiemTree(root, rules)
+    if rules.handoff == "finality-gated":
+        from torchsim.finality_gated import FinalityGatedTree
+        return FinalityGatedTree(root, rules)
     return Tree(root, rules)

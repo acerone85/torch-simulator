@@ -71,8 +71,8 @@ class Config:
         match self.protocol:
             case "b0":
                 return Rules(minlen=INFINITY)
-            case "diem":
-                return Rules(minlen=self.minlen, payload_above_snapshot=False, handoff="diem")
+            case "finality-gated":
+                return Rules(minlen=self.minlen, payload_above_snapshot=False, handoff="finality-gated")
             case "b1":
                 return Rules(minlen=self.minlen, payload_above_snapshot=False)
             case "t-1c":
@@ -89,7 +89,7 @@ def make_gamma(config: Config) -> Gamma:
     match config.protocol:
         case "b0":
             return PoolGamma((Committee(tuple(range(n))),))
-        case "torch" | "b1" | "t-1c" | "diem":
+        case "torch" | "b1" | "t-1c" | "finality-gated":
             pools = tuple(Committee(tuple(range(j * n, (j + 1) * n))) for j in range(config.pools))
             return PoolGamma(pools)
         case _:
@@ -124,7 +124,7 @@ def build(
         case "b0":
             committee = Committee(tuple(range(n)))
             nodes = [static_node(me, committee, payload=workload.payload, rules=config.rules) for me in committee.members]
-        case "torch" | "b1" | "t-1c" | "diem":
+        case "torch" | "b1" | "t-1c" | "finality-gated":
             assert isinstance(gamma, PoolGamma)
             nodes = [
                 make_rotating_node(me, config, gamma, workload)
@@ -162,16 +162,16 @@ def build(
 
 
 def make_rotating_node(me: int, config: Config, gamma: Gamma, workload: Workload) -> Node:
-    if config.protocol == "diem":
-        from torchsim.diem import diem_node
-        return diem_node(me, config.rules, gamma, payload=workload.payload)
+    if config.protocol == "finality-gated":
+        from torchsim.finality_gated import finality_gated_node
+        return finality_gated_node(me, config.rules, gamma, payload=workload.payload)
     return torch_node(me, GENESIS, config.rules, gamma, payload=workload.payload)
 
 
 def make_accountant(config: Config, size_model: SizeModel | None = None) -> MessageAccountant:
-    """Create a per-view accountant; Diem comparisons report network send totals."""
-    if config.protocol == "diem":
-        raise ValueError("Diem resets views: use epoch-aware send totals from its comparison runner")
+    """Create a per-view accountant; Finality-gated comparisons report network send totals."""
+    if config.protocol == "finality-gated":
+        raise ValueError("Finality-gated resets views: use epoch-aware send totals from its comparison runner")
     return MessageAccountant(GENESIS, config.rules, make_gamma(config), config.n, size_model=size_model)
 
 
@@ -184,7 +184,7 @@ def simulate(config: Config, *observers: Observer) -> Engine:
 
 def main(argv: Sequence[str] | None = None) -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--protocol", choices=("torch", "b1", "b0", "t-1c", "diem"), required=True)
+    parser.add_argument("--protocol", choices=("torch", "b1", "b0", "t-1c", "finality-gated"), required=True)
     parser.add_argument("--n", type=int, required=True, help="committee size")
     parser.add_argument("--minlen", type=int, help="M; no handoffs if omitted")
     parser.add_argument("--pools", type=int, default=2)

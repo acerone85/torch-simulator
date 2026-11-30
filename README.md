@@ -7,31 +7,30 @@ LaTeX installation, or network service is needed to run the simulations or tests
 ## Protocols and model
 
 - `torch`: the Torch protocol, including epoch stretching and boundary vote fanout.
-- `diem`: the **Finality gated** baseline, adapting Diem-style empty draining,
-  outgoing-committee proof broadcast and synthetic epoch-start QCs to FHS.
+- `finality-gated`: the **Finality-gated** baseline, using empty draining,
+  outgoing-committee proof broadcast and synthetic epoch-start QCs over FHS.
 - `b0`: static FHS with one committee and no handoff.
-- `b1`: Torch with payload suppressed above the snapshot, retained as an ablation;
-  it is not the Diem-style baseline or part of the main three-protocol comparison.
 
 The protocol core uses symbolic signatures. The timed simulator models network
 message delays, payload pacing and selected message-holding/failure schedules;
 it does not model execution, signature-verification costs or bandwidth contention.
-`DESIGN.md` describes the original core and ablations; `DIEM.md` describes the
-Finality gated baseline and finality evidence. The primary metric is submission
+`DESIGN.md` describes the original core and ablations; `FINALITY-GATED.md` describes the
+Finality-gated baseline and finality evidence. The primary metric is submission
 to first collected QC evidence finalising the transaction's block, including
 finality by inheritance. It excludes later client notification.
 
 ## Terminology
 
-The public protocol names follow the paper: **Torch**, **Finality gated** and
-**static FHS**. Stable internal identifiers remain `torch`, `diem` and `b0` so
-existing commands, configurations and saved results continue to work.
+The public protocol names follow the paper: **Torch**, **Finality-gated** and
+**static FHS**. Protocol identifiers are `torch`, `finality-gated` and `b0`
+throughout commands, configurations and saved results. Python module and function
+names use `finality_gated`; class names use `FinalityGated`.
 
 - **Boundary-finalisation proof** (`EpochChange`): the outgoing committee's
   evidence that its last payload block is finalised.
 - **Synthetic epoch-start QC**: the certificate constructed locally after
   verifying that proof, as described in Appendix E. Its subject is represented
-  internally by an **epoch-start block** (`DiemTree.epoch_start_block`), with no
+  internally by an **epoch-start block** (`FinalityGatedTree.epoch_start_block`), with no
   payload or additional execution height. It is not a network proposal.
 - `EpochInstalled`: a local event recording acceptance of the proof and
   initialisation of the next epoch; it adds no communication phase.
@@ -39,8 +38,8 @@ existing commands, configurations and saved results continue to work.
   the chain, epoch and committee; it is not a separate protocol object.
 - `Anchor`: a replay-harness starting block, generalising genesis so a test can
   begin at the paper's illustrated schedule. It is not an additional Torch rule.
-- `b1`, `b3` and `t-1c`: diagnostic variants, not alternative names for the
-  Finality gated baseline used in the paper. `Watchdog` is a test progress monitor.
+- `b3` and `t-1c`: diagnostic variants, not alternative names for the
+  Finality-gated baseline used in the paper. `Watchdog` is a test progress monitor.
 
 We use **outgoing committee** and **incoming committee**, following the
 submitted paper. The **Intent synchroniser**, **execution height**, **minimum
@@ -68,7 +67,7 @@ as `source_commit: "unknown"` and `source_dirty: null`.
 
 ```sh
 uv run --frozen python -m torchsim.run --protocol torch --n 16 --minlen 20 --views 100 --seed 0 --digest
-uv run --frozen python -m torchsim.run --protocol diem --n 16 --minlen 20 --views 100 --seed 0 --digest
+uv run --frozen python -m torchsim.run --protocol finality-gated --n 16 --minlen 20 --views 100 --seed 0 --digest
 uv run --frozen python -m torchsim.run --protocol b0 --n 16 --minlen 20 --views 100 --seed 0 --digest
 # Compare 12 representative cases with the saved numerical results:
 uv run --frozen python experiments/check_reference_results.py
@@ -94,7 +93,7 @@ uv run --frozen python experiments/run_large_epoch_capacity.py
 uv run --frozen python experiments/build_matched_figures.py
 ```
 
-The matched grid uses Torch, Finality gated and static FHS; payload intervals
+The matched grid uses Torch, Finality-gated and static FHS; payload intervals
 0/200/500/1000 ms; finality-loss intervals 0/2/5/10 s; loads 10/30/50/100% of
 healthy static-FHS capacity; and three seeds (576 runs). Every selected
 transaction must finalise, including after the submission window. A timeout fails
@@ -174,7 +173,7 @@ manifest. It does not generate manuscript sections or a paper appendix.
 - `tests/`: unit, schedule replay, timed and property tests.
 - `data/`: bundled measured matrix and provenance.
 - `results/`: reference results for the evaluated experiment families.
-- `figures/`: historical plot artifacts; current plots regenerate independently.
+- `figures/`: generated plots and tables; current evaluation outputs are in `matched/`.
 
 Historical code and artifacts are retained in the extracted history. Manuscript
 sources, review notes and reviewer correspondence are not included.

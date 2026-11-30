@@ -6,7 +6,7 @@ steps are built.
 
 This document includes the original simulator design and earlier diagnostic
 experiments. README.md defines the current terminology and evaluation entry
-points; Section 6 distinguishes Finality gated from the earlier B1 ablation.
+points; Section 6 distinguishes Finality-gated from the earlier B1 ablation.
 
 ## 1. Principles
 
@@ -247,21 +247,21 @@ between-protocol variance from the comparisons.
 
 ## 6. Protocols and diagnostic variants
 
-The current evaluation compares **Torch**, **Finality gated** and **static FHS**,
-as in the paper. Stable internal names are `torch`, `diem` and `b0` respectively.
+The current evaluation compares **Torch**, **Finality-gated** and **static FHS**,
+as in the paper. Stable internal names are `torch`, `finality-gated` and `b0` respectively.
 
 - **Torch:** `Rules()` implements the paper's protocol.
 - **Static FHS (`b0`, historically B0):** `fhs.Instance` runs directly, without
   the Torch overlay, using one committee and view-based QC ordering. A differential
   test checks that Torch with `minlen = infinity` and one committee has the same
   trace under the same seed.
-- **Finality gated (`diem`):** the Diem-style baseline uses fixed payload
+- **Finality-gated (`finality-gated`):** the Finality-gated baseline uses fixed payload
   boundaries, payload-free drains, outgoing-committee boundary-finalisation proof
-  broadcast and a synthetic epoch-start QC. See `DIEM.md` for precise rules.
+  broadcast and a synthetic epoch-start QC. See `FINALITY-GATED.md` for precise rules.
 - **B1 (`b1`, diagnostic):** Torch with `payload_above_snapshot = false` and
   `L = M`. It retains Torch's vote fanout, outgoing-committee retry and
   incoming-committee recovery. It is a payload-suppression ablation, not the
-  paper's Finality gated baseline. The no-failure test checks one payload-free
+  paper's Finality-gated baseline. The no-failure test checks one payload-free
   view per handoff and the first new-epoch block at view `v+2`.
 
 B3 and T-1c are also diagnostic variants, retained for earlier experiments and

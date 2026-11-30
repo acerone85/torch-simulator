@@ -1,4 +1,4 @@
-"""Diem trace adapter: execution ancestry excludes the empty proof suffix.
+"""Finality-gated trace adapter: execution ancestry excludes the empty proof suffix.
 
 Views in block rows are epoch-local. Cross-epoch view-difference metrics are absent.
 The legacy empty_final_blocks field counts certified drain headers in the accepted
@@ -10,7 +10,7 @@ from collections.abc import Sequence
 from dataclasses import replace
 
 from torchsim.chain import GENESIS
-from torchsim.diem import DiemCommittees, DiemTree
+from torchsim.finality_gated import FinalityGatedCommittees, FinalityGatedTree
 from torchsim.gamma import Gamma
 from torchsim.node import Input, Output
 from torchsim.rules import Rules
@@ -18,15 +18,15 @@ from torchsim.sim.traces import BlockTraceRow, HandoffRow, TraceCollector, _firs
 from torchsim.types import Digest, EpochChange, EpochInstalled
 
 
-class DiemTraceCollector(TraceCollector):
+class FinalityGatedTraceCollector(TraceCollector):
     def __init__(self, rules: Rules, gamma: Gamma) -> None:
         super().__init__(GENESIS, rules)
-        self._committees = DiemCommittees(self._tree, gamma)
+        self._committees = FinalityGatedCommittees(self._tree, gamma)
         self.proofs: dict[int, EpochChange] = {}
 
     @property
-    def tree(self) -> DiemTree:
-        assert isinstance(self._tree, DiemTree)
+    def tree(self) -> FinalityGatedTree:
+        assert isinstance(self._tree, FinalityGatedTree)
         return self._tree
 
     def step(self, now: float, node: int, inp: Input, outputs: Sequence[Output]) -> None:
@@ -46,7 +46,7 @@ class DiemTraceCollector(TraceCollector):
 
     def block_rows(self) -> list[BlockTraceRow]:
         tree = self._tree
-        assert isinstance(tree, DiemTree)
+        assert isinstance(tree, FinalityGatedTree)
         rows: list[BlockTraceRow] = []
         for row in super().block_rows():
             parent = tree.parent(row.digest)
@@ -66,7 +66,7 @@ class DiemTraceCollector(TraceCollector):
         by_digest = {b.digest: b for b in blocks}
         rows: list[HandoffRow] = []
         committees = self._committees
-        assert isinstance(committees, DiemCommittees)
+        assert isinstance(committees, FinalityGatedCommittees)
         for epoch, proof in sorted(self.proofs.items()):
             boundary = by_digest[proof.boundary]
             firsts = [b for b in blocks if b.src == epoch + 1 and b.kind == "first"]

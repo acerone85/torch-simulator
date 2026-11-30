@@ -1,9 +1,9 @@
-# Finality gated handoff baseline
+# Finality-gated handoff baseline
 
-**Finality gated** is the baseline adapted from Diem described in Appendix E.
-Its stable internal identifier is `diem`; it runs from genesis over the shared
+**Finality-gated** is the baseline described in Appendix E.
+Its stable internal identifier is `finality-gated`; it runs from genesis over the shared
 Fast-HotStuff core. `b0`, `b1`, `torch`, and `t-1c` retain their existing behavior.
-Finality gated uses the same agnostic epoch committee provider and view synchroniser, with
+Finality-gated uses the same agnostic epoch committee provider and view synchroniser, with
 no Torch overlay and no boundary vote fanout.
 
 ## Precise block and handoff rules
@@ -39,9 +39,8 @@ A proposal's parent is the block selected by its QC or AggQC.
   at one, and an unavailable first proposer recovers through incoming-committee
   NewViews/AggQCs carrying that synthetic epoch-start QC. Old-committee quorums are no longer needed.
 
-Signatures remain symbolic. This models the Finality gated baseline
-handoff with Fast-HotStuff as the base protocol; it does not simulate a Diem client
-or change FHS to another version of HotStuff.
+Signatures remain symbolic. This models the Finality-gated baseline
+handoff with Fast-HotStuff as the base protocol; FHS remains the base consensus protocol.
 
 ## Running the comparison
 
@@ -51,10 +50,10 @@ From the repository root, with Python 3.12+:
 uv sync --frozen --python 3.12
 uv run --frozen pytest
 uv run --frozen mypy
-uv run --frozen python experiments/run_diem_comparison.py --out results/diem_comparison
+uv run --frozen python experiments/run_finality_gated_comparison.py --out results/finality_gated_comparison
 ```
 
-`experiments/diem_comparison.toml` configures protocols, seeds, workers, transaction
+`experiments/finality_gated_comparison.toml` configures protocols, seeds, workers, transaction
 capacity, delay model, jitter, committee sizes, epoch lengths, warmup/measurement
 windows, offered utilization, view-failure probabilities/forms, burst durations,
 and queue observation limits. `--config`, `--seeds`, and `--workers` override defaults.
@@ -72,20 +71,20 @@ still take zero modeled time. All protocols see the same absolute offered rate
 at each utilization, calibrated against static FHS.
 
 `minlen` means Torch's minimum consensus epoch length for Torch/B1, and the fixed
-number of **payload** blocks per epoch for Finality gated. B1 therefore has fewer payloads
+number of **payload** blocks per epoch for Finality-gated. B1 therefore has fewer payloads
 per clean rotation; the implementations intentionally retain their own agreed
 boundary rules. Genesis accounting and epoch-local leader/view resets also differ.
 
-Finality gated block traces retain consensus height for ancestry and epoch-local views;
-`DiemTree.execution_height()` provides the separate payload height. Epoch-start
+Finality-gated block traces retain consensus height for ancestry and epoch-local views;
+`FinalityGatedTree.execution_height()` provides the separate payload height. Epoch-start
 blocks are local installation observations, not network proposals or payload
-blocks. Cross-epoch view-difference metrics are absent for Finality gated. The trace
+blocks. Cross-epoch view-difference metrics are absent for Finality-gated. The trace
 adapter's legacy `empty_final_blocks` field counts drains in the accepted proof,
 including the terminal certified drain, since these consumed proposal opportunities.
 It does not assert that those drains became part of the incoming execution chain.
 
 Latency keeps the existing first `Finalised` observation and FIFO cohort method.
-Finality gated finalises on QC evidence, as required to assemble its boundary-finalisation proof; Torch/B1
+Finality-gated finalises on QC evidence, as required to assemble its boundary-finalisation proof; Torch/B1
 retain proposal-triggered finalisation. Healthy collectors process their next
 proposal immediately in this zero-processing-time model. Failed leaders can make
 those trigger choices matter. Uniform first-evidence instrumentation and tighter
@@ -99,7 +98,7 @@ The limit therefore does not turn sustained overload into a consensus failure.
 The `queue_cleared` field must accompany clearance comparisons; absent summary
 rows for clearance counts must not be silently treated as zero.
 
-Finality gated fault draws use `(epoch, local view)` to avoid repeating an identical failed
+Finality-gated fault draws use `(epoch, local view)` to avoid repeating an identical failed
 view schedule after every view-number reset. Seeds couple the experimental input
 settings but do not give identical failed-view sequences to global-view protocols.
 Per-view byte accounting has not been extended to epoch-local indices: the
@@ -107,7 +106,7 @@ comparison records actual network send totals for boundary-finalisation-proof me
 
 ## Validation
 
-`tests/timed/test_diem.py` covers old-committee collectors and broadcasts,
+`tests/timed/test_finality_gated.py` covers old-committee collectors and broadcasts,
 ordinary single-collector routing, fixed execution heights including zero-tx
 payloads, variable-length draining, first-proposer recovery, withheld proof
 recovery, proof reordering, insufficient signers, invalid finality links,
@@ -129,7 +128,7 @@ epoch-start block inherits the finalised boundary's timestamp.
 At the deadline the proposer selects all available FIFO arrivals, up to capacity.
 It reserves its proposal slot while waiting; a view change or retired epoch cancels
 the pending proposal. Consensus timers keep running. Normal blocks containing zero
-transactions still count as payload blocks and are paced. Finality gated drains and B1's empty
+transactions still count as payload blocks and are paced. Finality-gated drains and B1's empty
 suffix bypass pacing and retain the last payload timestamp. This models batching,
 not CPU execution, serialized bytes, or transaction propagation.
 
@@ -138,11 +137,11 @@ seeds, with all four protocols, saturated healthy traffic, 30/75/90% static-FHS
 loads, and a 10 s finality-lag burst at 30/75% load. Capacity and offered rates are
 recalibrated for each interval. Rates are identical across protocols within one
 setting; rates differ between pacing settings. Burst loads avoid the earlier
-85%-of-static-FHS sustained Finality gated overload.
+85%-of-static-FHS sustained Finality-gated overload.
 
 These configs explicitly enable `qc_evidence_finality`: the observer timestamps
 finality when a node forms sufficient QC evidence, without waiting for its next
-payload proposal. Torch's finality truncation still applies; Finality gated's empty proof
+payload proposal. Torch's finality truncation still applies; Finality-gated's empty proof
 suffix maps to the boundary payload and never becomes execution ancestry. This
 changes observation only, not protocol voting, finality state, or epoch activation.
 The original comparison defaults to its legacy proposal-triggered observation.
@@ -151,14 +150,14 @@ Do not compare finality numbers across those endpoints without labeling them.
 Run from the repository root:
 
 ```sh
-python experiments/run_diem_comparison.py --config experiments/pacing_pilot_zero.toml --out results/pacing_pilot_zero
-python experiments/run_diem_comparison.py --config experiments/pacing_pilot.toml --out results/pacing_pilot_200ms
+python experiments/run_finality_gated_comparison.py --config experiments/pacing_pilot_zero.toml --out results/pacing_pilot_zero
+python experiments/run_finality_gated_comparison.py --config experiments/pacing_pilot.toml --out results/pacing_pilot_200ms
 ```
 
 Each output contains per-run values, median summaries, queue-clearance counts, exact
 configurations and source hashes. Handoff percentiles retain the original simulator's
 block-based cohort selection (Torch/B1: after snapshot through first incoming view
-+8; Finality gated: first nine incoming payloads). These are exploratory handoff comparisons;
++8; Finality-gated: first nine incoming payloads). These are exploratory handoff comparisons;
 a publication evaluation should additionally use identical transaction-submission
 windows across protocols.
 
@@ -185,7 +184,7 @@ Background traffic continues at the configured rate until every selected transac
 has finalised; late finalisation is included, with no survivor filtering. Partial
 first/last blocks are sliced by transaction ID before exact transaction quantiles
 are computed. Finality means first locally collected sufficient QC evidence,
-respecting Torch truncation and mapping Finality gated drain evidence to the payload boundary.
+respecting Torch truncation and mapping Finality-gated drain evidence to the payload boundary.
 
 The table reports the median across seeds of each per-run percentile, rather than
 pooling samples across seeds. Load is an offered-rate reference, not each protocol's
@@ -201,7 +200,7 @@ python experiments/run_matched_handoff.py --config experiments/matched_handoff.t
 
 ### Protocols in the paper evaluation
 
-The matched-cohort runner and figure appendix compare Torch, Finality gated handoff,
+The matched-cohort runner and figure appendix compare Torch, Finality-gated handoff,
 and static FHS (`b0`). B1 is retained as a diagnostic implementation and in earlier
 confidence sweeps, but does not appear in the current evaluation grid or PDF.
 Static FHS starts measurement at the QC for height `2*M-2`; this marker rotates no

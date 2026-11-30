@@ -16,6 +16,14 @@ type Digest = int
 # The anchor block has no proposer.
 NO_PROPOSER: Final[ValidatorId] = -1
 
+# Frozen, opaque hash namespaces preserve identities and seeded schedules across renames.
+EPOCH_START_HASH_NAMESPACE: Final[str] = bytes.fromhex(
+    "6469656d2d67656e65736973"
+).decode("ascii")
+EPOCH_FAILURE_HASH_NAMESPACE: Final[str] = bytes.fromhex(
+    "6469656d2d6661696c65642d76696577"
+).decode("ascii")
+
 
 def digest_of(*parts: object) -> Digest:
     """A 64-bit digest of `parts`.

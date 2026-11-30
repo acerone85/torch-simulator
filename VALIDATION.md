@@ -5,11 +5,11 @@ The simulator has its own `.venv`; no manuscript environment or PYTHONPATH is us
 A source-only export is also checked without `.git`,
 local caches, a project environment or manuscript files.
 
-- Full suite: **366 passed, 2 skipped**. The skips are optional round-trip checks
+- Full suite: **368 passed, 2 skipped**. The skips are optional round-trip checks
   requiring historical E1/E3/E4 sweep summaries that were not supplied in the
   source checkout. Unit, replay, timed and property tests otherwise passed.
-- Strict mypy: **no issues in 96 source files**.
-- `torch`, `diem` and `b0` CLIs: each ran 100 views with 16-validator committees
+- Strict mypy: **no issues in 97 source files**.
+- `torch`, `finality-gated` and `b0` CLIs: each ran 100 views with 16-validator committees
   (32 total nodes for the rotating protocols) and produced finalised payloads.
 - `experiments/check_reference_results.py`: **all 12 cases match** the saved
   reference measurements within tight numerical tolerance. It checks healthy
@@ -21,8 +21,11 @@ local caches, a project environment or manuscript files.
 - Python-only plot/table regeneration: passed using bundled results and matrix.
 - Optional `--compile`: plot-only PDF compiled with standard LaTeX/PGFPlots,
   without manuscript sources, classes or bibliography builds.
-- The accepted-block trace is compressed from 13,156,257 to 2,441,678 bytes.
-  Decompression reproduces the original CSV byte for byte (121,346 data rows).
+- The accepted-block trace has 13,552,647 uncompressed bytes and is stored in
+  2,447,204 gzip bytes (121,346 data rows). Compression is lossless.
+  The baseline rename changes only protocol labels and column names: all numeric
+  values and row ordering match the previous artifact. Frozen hash namespaces
+  preserve block identities and seeded failure schedules across the rename.
   Compressed CSV round-trip, quoting, empty-file and deterministic-header tests pass.
   A fresh three-protocol prolonged-stall smoke run also writes a readable gzip trace.
   All publication files are below the mirror's 8 MB limit.

@@ -5,7 +5,7 @@ __pycache__/
 .hypothesis/
 results/**/checkpoints/
 results/smoke/
-figures/matched/
+/figures/
 *.log
 *.aux
 *.out

@@ -1,4 +1,4 @@
-"""Finality gated proof verification, collector routing, drains and epoch-start recovery."""
+"""Finality-gated proof verification, collector routing, drains and epoch-start recovery."""
 from __future__ import annotations
 
 from dataclasses import replace
@@ -8,10 +8,10 @@ from collections.abc import Sequence
 import pytest
 
 from torchsim.chain import GENESIS
-from torchsim.diem import DiemNode, DiemRouter, DiemTree, diem_node
+from torchsim.finality_gated import FinalityGatedNode, FinalityGatedRouter, FinalityGatedTree, finality_gated_node
 from torchsim.node import Deliver, Dropped, Input, Node, Output
 from torchsim.run import Config, build, make_gamma
-from torchsim.sim.diem_traces import DiemTraceCollector
+from torchsim.sim.finality_gated_traces import FinalityGatedTraceCollector
 from torchsim.sim.faults import FailedLeader
 from torchsim.sim.observer import Invariants
 from torchsim.sync import IntentSynchroniser
@@ -27,13 +27,13 @@ class Wire:
 
 
 def run(*, rate: float = float('inf'), handoffs: int = 5, failed_epoch: int = -1,
-        failed_view: int = -1, form: str = 'withhold') -> tuple[Config, DiemTraceCollector, Wire, list[DiemNode]]:
-    cfg = Config('diem', n=4, minlen=4, delta=0.1, tau=0.8, slow=2.4)
+        failed_view: int = -1, form: str = 'withhold') -> tuple[Config, FinalityGatedTraceCollector, Wire, list[FinalityGatedNode]]:
+    cfg = Config('finality-gated', n=4, minlen=4, delta=0.1, tau=0.8, slow=2.4)
     cfg = replace(cfg, rate=rate)
-    collector = DiemTraceCollector(cfg.rules, make_gamma(cfg))
+    collector = FinalityGatedTraceCollector(cfg.rules, make_gamma(cfg))
     wire, invariant = Wire(), Invariants(GENESIS, cfg.rules)
     engine = build(cfg, (collector, wire, invariant))
-    nodes: list[DiemNode] = []
+    nodes: list[FinalityGatedNode] = []
 
     class Failure(FailedLeader):
         def _failed(self, epoch: int, view: int) -> bool:
@@ -42,7 +42,7 @@ def run(*, rate: float = float('inf'), handoffs: int = 5, failed_epoch: int = -1
     for me, process in list(engine.nodes.items()):
         assert isinstance(process, IntentSynchroniser)
         node = process.node
-        assert isinstance(node, DiemNode)
+        assert isinstance(node, FinalityGatedNode)
         nodes.append(node)
         if failed_epoch >= 0:
             fault = Failure(node, lambda view: False, 'mute' if form == 'mute' else 'withhold')
@@ -55,7 +55,7 @@ def run(*, rate: float = float('inf'), handoffs: int = 5, failed_epoch: int = -1
 def test_old_collectors_broadcast_proofs_and_votes_never_fan_out() -> None:
     _, collector, wire, nodes = run()
     tree = collector.tree
-    assert isinstance(tree, DiemTree)
+    assert isinstance(tree, FinalityGatedTree)
     proofs = [(at, sender, o.msg) for at, sender, o in wire.rows if isinstance(o, Broadcast) and isinstance(o.msg, EpochChange)]
     assert proofs
     for at, sender, proof in proofs:
@@ -69,7 +69,7 @@ def test_old_collectors_broadcast_proofs_and_votes_never_fan_out() -> None:
         assert incoming and min(incoming) >= at + 0.1 - 1e-12
     for _, _, o in wire.rows:
         if isinstance(o, Send) and isinstance(o.msg, Vote):
-            committee = make_gamma(Config("diem", n=4, minlen=4)).fixed(tree.src(o.msg.digest))
+            committee = make_gamma(Config("finality-gated", n=4, minlen=4)).fixed(tree.src(o.msg.digest))
             assert committee is not None and o.to == committee.leader(o.msg.view + 1)
     assert all(h.empty_final_blocks == 1 for h in collector.handoff_rows())
 
@@ -78,7 +78,7 @@ def test_old_collectors_broadcast_proofs_and_votes_never_fan_out() -> None:
 def test_fixed_execution_heights_include_empty_payloads_but_exclude_drains(rate: float) -> None:
     _, collector, _, nodes = run(rate=rate)
     tree = collector.tree
-    assert isinstance(tree, DiemTree)
+    assert isinstance(tree, FinalityGatedTree)
     for b in collector.block_rows():
         parent = tree.parent(b.digest)
         assert parent is not None
@@ -109,19 +109,19 @@ def test_failed_outgoing_proof_collector_recovers(form: str) -> None:
 def test_proof_reordering_and_insufficient_signatures_cannot_bootstrap() -> None:
     cfg, collector, wire, _ = run(handoffs=1)
     proof = collector.proofs[0]
-    recipient = diem_node(4, cfg.rules, make_gamma(cfg), payload=lambda *args: 0)
+    recipient = finality_gated_node(4, cfg.rules, make_gamma(cfg), payload=lambda *args: 0)
     recipient.handle(0, Deliver(proof))
-    assert isinstance(recipient.router, DiemRouter) and recipient.router.epoch == 0
+    assert isinstance(recipient.router, FinalityGatedRouter) and recipient.router.epoch == 0
     proposals = [o.msg for _, _, o in wire.rows if isinstance(o, Broadcast) and isinstance(o.msg, Propose) and o.msg.block.tgt == 0]
     bad = replace(proof, qc=replace(proof.qc, signers=frozenset()))
-    other = diem_node(5, cfg.rules, make_gamma(cfg), payload=lambda *args: 0)
+    other = finality_gated_node(5, cfg.rules, make_gamma(cfg), payload=lambda *args: 0)
     for proposal in proposals:
         recipient.handle(1, Deliver(proposal))
         other.handle(1, Deliver(proposal))
     assert recipient.router.epoch == 1
     rejected = other.handle(2, Deliver(bad))
     assert any(isinstance(o, Dropped) for o in rejected)
-    assert isinstance(other.router, DiemRouter) and other.router.epoch == 0
+    assert isinstance(other.router, FinalityGatedRouter) and other.router.epoch == 0
     other.handle(3, Deliver(proof))
     assert other.router.epoch == 1
 
@@ -131,12 +131,12 @@ def test_epoch_start_block_identity_does_not_depend_on_terminal_signer_subset() 
     proof = collector.proofs[0]
     roots = []
     for me, signers in [(4, frozenset([0, 1, 2])), (5, frozenset([0, 1, 2, 3]))]:
-        node = diem_node(me, cfg.rules, make_gamma(cfg), payload=lambda *args: 0)
+        node = finality_gated_node(me, cfg.rules, make_gamma(cfg), payload=lambda *args: 0)
         for _, _, o in wire.rows:
             if isinstance(o, Broadcast) and isinstance(o.msg, Propose) and o.msg.block.tgt == 0:
                 node.handle(0, Deliver(o.msg))
         node.handle(1, Deliver(replace(proof, qc=replace(proof.qc, signers=signers))))
-        assert isinstance(node.tree, DiemTree)
+        assert isinstance(node.tree, FinalityGatedTree)
         roots.append(node.tree.roots[1])
     assert roots[0] == roots[1]
 
@@ -144,7 +144,7 @@ def test_epoch_start_block_identity_does_not_depend_on_terminal_signer_subset() 
 def test_drain_cannot_carry_payload() -> None:
     _, collector, _, nodes = run(handoffs=1)
     tree = collector.tree
-    assert isinstance(tree, DiemTree)
+    assert isinstance(tree, FinalityGatedTree)
     drain = next(b for b in collector.block_rows() if b.kind == 'drain')
     forged = replace(tree.block(drain.digest), payload=1)
     tree.add(forged)
@@ -162,12 +162,12 @@ def test_nonconsecutive_certified_drain_is_not_an_epoch_finality_proof() -> None
     assert committee is not None
     bad_child = replace(child, view=view, proposer=committee.leader(view), justif=agg)
     bad = replace(proof, chain=(proof.chain[0], bad_child), qc=QC(bad_child.digest, view, frozenset(range(3))))
-    node = diem_node(4, cfg.rules, make_gamma(cfg), payload=lambda *args: 0)
+    node = finality_gated_node(4, cfg.rules, make_gamma(cfg), payload=lambda *args: 0)
     for _, _, o in wire.rows:
         if isinstance(o, Broadcast) and isinstance(o.msg, Propose) and o.msg.block.tgt == 0:
             node.handle(0, Deliver(o.msg))
     assert any(isinstance(o, Dropped) for o in node.handle(1, Deliver(bad)))
-    assert isinstance(node.router, DiemRouter) and node.router.epoch == 0
+    assert isinstance(node.router, FinalityGatedRouter) and node.router.epoch == 0
 
 
 def test_epoch_start_block_binds_incoming_committee() -> None:
@@ -177,12 +177,12 @@ def test_epoch_start_block_binds_incoming_committee() -> None:
     roots = []
     for first in (4, 8):
         gamma = PoolGamma((Committee(tuple(range(4))), Committee(tuple(range(first, first+4)))))
-        node = diem_node(first, cfg.rules, gamma, payload=lambda *args: 0)
+        node = finality_gated_node(first, cfg.rules, gamma, payload=lambda *args: 0)
         for _, _, o in wire.rows:
             if isinstance(o, Broadcast) and isinstance(o.msg, Propose) and o.msg.block.tgt == 0:
                 node.handle(0, Deliver(o.msg))
         node.handle(1, Deliver(proof))
-        assert isinstance(node.tree, DiemTree)
+        assert isinstance(node.tree, FinalityGatedTree)
         roots.append(node.tree.roots[1])
     assert roots[0] != roots[1]
 
@@ -190,8 +190,8 @@ def test_epoch_start_block_binds_incoming_committee() -> None:
 def test_sustained_lag_uses_as_many_drains_as_needed() -> None:
     from torchsim.run import make_delay
     from torchsim.sim.scheduler import ScheduledNetwork, alternating_burst_rules
-    cfg = Config('diem', n=4, minlen=4, delta=0.1, tau=0.3, cap=19.2)
-    collector = DiemTraceCollector(cfg.rules, make_gamma(cfg))
+    cfg = Config('finality-gated', n=4, minlen=4, delta=0.1, tau=0.3, cap=19.2)
+    collector = FinalityGatedTraceCollector(cfg.rules, make_gamma(cfg))
     delay, delta = make_delay(cfg)
     network = ScheduledNetwork(delay, delta=delta)
 
@@ -224,7 +224,7 @@ def test_four_protocol_comparison_runner(tmp_path: Path) -> None:
     from pathlib import Path
     sim = Path(__file__).resolve().parents[2]
     config = tmp_path/'comparison.toml'
-    text = (sim/'experiments/diem_comparison.toml').read_text()
+    text = (sim/'experiments/finality_gated_comparison.toml').read_text()
     text = text.replace('seeds = 3', 'seeds = 1').replace('workers = 4', 'workers = 1')
     text = text.replace('capacity = 100', 'capacity = 10').replace('n = 64', 'n = 4').replace('n = 16', 'n = 4')
     text = text.replace('minlen = 100', 'minlen = 10').replace('minlen = 20', 'minlen = 10')
@@ -234,11 +234,11 @@ def test_four_protocol_comparison_runner(tmp_path: Path) -> None:
     text = text.replace('[0.0, 10.0, 30.0]', '[0.0]').replace('duration_s = 10.0', 'duration_s = 0.0')
     config.write_text(text)
     out = tmp_path/'results'
-    subprocess.run([sys.executable, str(sim/'experiments/run_diem_comparison.py'),
+    subprocess.run([sys.executable, str(sim/'experiments/run_finality_gated_comparison.py'),
                     '--config',str(config),'--out',str(out)],cwd=sim,check=True,capture_output=True)
     rows = list(csv.DictReader((out/'runs.csv').open()))
     assert len(rows) == 20
-    assert {r['protocol'] for r in rows} == {'b0','b1','torch','diem'}
+    assert {r['protocol'] for r in rows} == {'b0','b1','torch','finality-gated'}
     assert all(r['queue_cleared']=='True' for r in rows if r['regime']=='burst_load')
     assert len(list(csv.DictReader((out/'queue_clearance.csv').open()))) == 4
     assert json.loads((out/'metadata.json').read_text())['total_runs'] == 20

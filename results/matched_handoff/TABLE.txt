@@ -2,7 +2,7 @@ Values are median across seeds of per-run p50 / p95 / p99, in milliseconds.
 Identical tx stream for all three protocols, anchored at boundary QC (static FHS: virtual height marker); empty initial queue.
 Load percentage uses static-FHS capacity; 100% can overload rotating protocols.
 
-| Pace ms | Loss s | Load % | Torch p50/p95/p99 | Diem p50/p95/p99 | Static FHS p50/p95/p99 |
+| Pace ms | Loss s | Load % | Torch p50/p95/p99 | Finality-gated p50/p95/p99 | Static FHS p50/p95/p99 |
 |---:|---:|---:|---:|---:|---:|
 | 0 | 0 | 10 | 430 / 559 / 642 | 427 / 576 / 707 | 427 / 538 / 568 |
 | 0 | 0 | 30 | 430 / 558 / 648 | 427 / 575 / 706 | 427 / 538 / 568 |

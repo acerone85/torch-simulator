@@ -207,15 +207,15 @@ class TraceCollector:
         """QC(child) plus a consecutive certified parent is locally sufficient evidence.
 
         Observer-only endpoint: does not change voting, protocol finality, or epoch activation.
-        Torch truncation still applies; Finality gated epoch-start blocks are never payloads.
+        Torch truncation still applies; Finality-gated epoch-start blocks are never payloads.
         """
         tree = self._tree
         parent = tree.parent(child)
         if parent is None or parent == tree.root or not tree.qc_link(parent, child):
             return
-        if self._rules.handoff == "diem":
-            from torchsim.diem import DiemTree
-            assert isinstance(tree, DiemTree)
+        if self._rules.handoff == "finality-gated":
+            from torchsim.finality_gated import FinalityGatedTree
+            assert isinstance(tree, FinalityGatedTree)
             if parent in tree.virtual:
                 return
             while tree.is_drain(parent):

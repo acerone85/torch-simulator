@@ -12,7 +12,7 @@
       "original_sha256": "ef686f1ab2dcd056539cfa338afcccae7a3c7c32300fd8fbedae6ff87deee1fc",
       "standalone_release_sha256": "40c150e55f57505b5793eb05f2ef9a6be3f33e5f34890a7d122f8e32c602da95"
     },
-    "torchsim/diem.py": {
+    "torchsim/finality_gated.py": {
       "original_sha256": "3aa86abc636150275916812bf12cefda05bb167e111b477bc3136ae32e34f98d",
       "standalone_release_sha256": "f01b355f25a2655cfd413b99bc95be33590ce10ef1f61d803322ff979adfc96a"
     },
@@ -60,7 +60,7 @@
       "original_sha256": "ab23979f6a369e1e6db35685bba73a2037a17a943dde0c68d0dadda652039c97",
       "standalone_release_sha256": "ab23979f6a369e1e6db35685bba73a2037a17a943dde0c68d0dadda652039c97"
     },
-    "torchsim/sim/diem_traces.py": {
+    "torchsim/sim/finality_gated_traces.py": {
       "original_sha256": "c83862e7f41ce8a05d1099162ad2cb4b162cb3e37458ec2937864576f6e8134e",
       "standalone_release_sha256": "c83862e7f41ce8a05d1099162ad2cb4b162cb3e37458ec2937864576f6e8134e"
     },
@@ -148,7 +148,7 @@
       "original_sha256": "75b63c27991084e13fbdbbaeb569fb0e45780da0fa4a9e19f851497bd50daa29",
       "standalone_release_sha256": "75b63c27991084e13fbdbbaeb569fb0e45780da0fa4a9e19f851497bd50daa29"
     },
-    "experiments/diem_comparison.toml": {
+    "experiments/finality_gated_comparison.toml": {
       "original_sha256": "53dbd73c40f47b4349095f505527568e2f15d541e721db1b31d180a09b1d4386",
       "standalone_release_sha256": "53dbd73c40f47b4349095f505527568e2f15d541e721db1b31d180a09b1d4386"
     },
@@ -188,7 +188,7 @@
       "original_sha256": "4f7d0869934d6e522f58d34c835d1f53d9befa940189011131799e9080ad08a0",
       "standalone_release_sha256": "4f7d0869934d6e522f58d34c835d1f53d9befa940189011131799e9080ad08a0"
     },
-    "experiments/run_diem_comparison.py": {
+    "experiments/run_finality_gated_comparison.py": {
       "original_sha256": "81c1b25445afa6765c7876f3eb49d8167d133c56210b8d3162041632a587fc7e",
       "standalone_release_sha256": "bbf1b0887d70c7ce6c029905e0411395039a30558fd91e18644c51aa0e12be9d"
     },
@@ -308,7 +308,7 @@
       "original_sha256": "e84f0c7fec15a03a8e78201e27c0fa71bcf8396a8bc2de2b7d5ba62a49599a96",
       "standalone_release_sha256": "e84f0c7fec15a03a8e78201e27c0fa71bcf8396a8bc2de2b7d5ba62a49599a96"
     },
-    "tests/timed/test_diem.py": {
+    "tests/timed/test_finality_gated.py": {
       "original_sha256": "0f2014993aeac391d5cf3245c615b0d9c2f2adeb4c270d7daf03eccd59989f01",
       "standalone_release_sha256": "029367c809538524d704b0947150c2ca599cb9996910774743d988444eef88db"
     },

@@ -240,9 +240,9 @@ class Instance:
 
     def _has_payload(self, parent: Digest, tags: Tags) -> bool:
         # Structural classification: a payload block carrying zero transactions still paces.
-        if self.tree.rules.handoff == "diem":
-            from torchsim.diem import DiemTree
-            assert isinstance(self.tree, DiemTree)
+        if self.tree.rules.handoff == "finality-gated":
+            from torchsim.finality_gated import FinalityGatedTree
+            assert isinstance(self.tree, FinalityGatedTree)
             return self.tree.execution_height(parent) != (self.epoch + 1) * self.tree.length
         return (self.tree.rules.payload_above_snapshot
                 or self.tree.height(parent) + 1 <= snapshot_height(tags.estart, self.tree.rules.minlen))

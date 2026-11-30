@@ -1,5 +1,5 @@
 # Run this file at 0 and 200 ms; calibrate offered load separately for each interval.
-protocols = ["b0", "b1", "torch", "diem"]
+protocols = ["b0", "b1", "torch", "finality-gated"]
 seeds = 3
 workers = 4
 capacity = 100

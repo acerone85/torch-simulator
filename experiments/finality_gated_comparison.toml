@@ -1,5 +1,5 @@
 # Confidence sweep. Rates are fractions of measured saturated static-FHS capacity.
-protocols = ["b0", "b1", "torch", "diem"]
+protocols = ["b0", "b1", "torch", "finality-gated"]
 seeds = 3
 workers = 4
 capacity = 100

@@ -4,7 +4,7 @@ FIGURES ?= figures
 SMOKE_DIR ?= results/smoke
 SMOKE_SEEDS ?= 2
 
-.PHONY: diem test e1 e2 e3a e5 e3b e4 e7 e8 experiments stretch figures smoke all
+.PHONY: finality-gated test e1 e2 e3a e5 e3b e4 e7 e8 experiments stretch figures smoke all
 
 test:
 	uv run --frozen pytest
@@ -51,8 +51,8 @@ smoke:
 
 all: test experiments stretch figures
 
-diem:
-	uv run --frozen python experiments/run_diem_comparison.py --config experiments/diem_comparison.toml --out $(RESULTS)/diem_comparison --workers $(WORKERS)
+finality-gated:
+	uv run --frozen python experiments/run_finality_gated_comparison.py --config experiments/finality_gated_comparison.toml --out $(RESULTS)/finality_gated_comparison --workers $(WORKERS)
 
 .PHONY: matched matched-figures
 matched:

@@ -3,7 +3,7 @@
   "parameter_cells": 64,
   "protocols": [
     "torch",
-    "diem",
+    "finality-gated",
     "b0"
   ],
   "all_cohorts_complete": true,

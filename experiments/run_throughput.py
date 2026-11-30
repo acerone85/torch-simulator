@@ -15,7 +15,7 @@ from typing import Any
 SIM=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(SIM));sys.path.insert(0,str(Path(__file__).resolve().parent))
 from run_matched_handoff import Job, run_job, EVALUATION_PROTOCOLS
-from run_diem_comparison import Case, run_case
+from run_finality_gated_comparison import Case, run_case
 from torchsim.sim.traces import write_csv
 
 OUT=SIM/'results/throughput'

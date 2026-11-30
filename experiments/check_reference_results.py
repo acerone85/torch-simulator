@@ -15,7 +15,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT/'experiments'))
 from run_matched_handoff import Job, run_job
-from run_diem_comparison import Case, run_case
+from run_finality_gated_comparison import Case, run_case
 from run_prolonged_throughput import interval_counts
 from torchsim.sim.traces import read_csv
 
