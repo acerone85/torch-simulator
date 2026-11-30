@@ -1,4 +1,4 @@
-"""Matched arrival cohorts for Torch, B1 and Diem at a boundary-QC-triggered disturbance.
+"""Matched arrival cohorts for Torch, Diem and static FHS at a boundary-QC-triggered disturbance.
 
 All protocols receive tx k at origin+k/rate. Origin is the first collected QC for
 an epoch-1 boundary/snapshot, with an empty mempool before origin. Observe the same
@@ -8,6 +8,7 @@ until every member of that cohort has sufficient QC finality evidence.
 from __future__ import annotations
 
 import argparse
+import csv
 from collections.abc import Sequence
 from concurrent.futures import ProcessPoolExecutor
 from dataclasses import asdict, dataclass, replace
@@ -30,13 +31,15 @@ if str(Path(__file__).resolve().parent) not in sys.path:
 from run_diem_comparison import Case, collector_for, run_case
 from torchsim.chain import GENESIS, Tags, Tree, snapshot_height
 from torchsim.diem import DiemTree
-from torchsim.node import FormedQC, Input, Output
+from torchsim.node import Direct, FormedQC, Input, Output
 from torchsim.run import Config, build, make_delay
 from torchsim.sim.observer import Invariants
 from torchsim.sim.scheduler import ScheduledNetwork, alternating_burst_rules
 from torchsim.sim.traces import BlockTraceRow, LatencyStats, TraceCollector, compute_latency_stats, git_sha, write_csv
 from torchsim.sync import IntentSynchroniser
 from torchsim.types import Digest
+
+EVALUATION_PROTOCOLS = ("torch", "diem", "b0")
 
 
 @dataclass(frozen=True)
@@ -105,15 +108,17 @@ def cohort_stats(blocks: Sequence[BlockTraceRow], rate: float, origin: float,
     return result
 
 
-def run_job(job: Job) -> Row:
-    if (job.protocol not in ('torch', 'b1', 'diem') or job.rate <= 0
+def run_job(job: Job, *, trace_out: Path | None = None,
+            throughput_out: Path | None = None, buildup_out: Path | None = None,
+            submission_bin_s: float = 5.0, recovery_s: float = 30.0) -> Row:
+    if (job.protocol not in (*EVALUATION_PROTOCOLS, 'b1') or job.rate <= 0
             or job.pacing_ms < 0 or job.loss_s < 0 or job.window_s <= job.loss_s
             or job.limit_s <= job.window_s):
         raise ValueError('invalid matched-cohort job')
     started = time.perf_counter()
     cfg = Config(job.protocol, n=job.n, minlen=job.minlen, capacity=job.capacity,
                  rate=job.rate, payload_interval=job.pacing_ms/1000,
-                 seed=job.seed, delay_mode='aws8', qc_evidence_finality=True)
+                 seed=job.seed, delay_mode='cloudping_archive', qc_evidence_finality=True)
     delay, delta = make_delay(cfg)
     tau = max(8*delta, cfg.payload_interval+4*delta)
     cfg = replace(cfg, delta=delta, tau=tau, slow=3*tau, cap=64*tau)
@@ -130,12 +135,16 @@ def run_job(job: Job) -> Row:
                 if not isinstance(output, FormedQC):
                     continue
                 d = output.qc.digest
-                boundary = (tree.is_boundary(d) if isinstance(tree, DiemTree) else
+                if job.protocol == "b0":
+                    boundary = tree.height(d) == 2*job.minlen-2
+                else:
+                    boundary = (tree.is_boundary(d) if isinstance(tree, DiemTree) else
                             tree.height(d) == snapshot_height(tree.estart(d), cfg.minlen))
-                if tree.src(d) == 1 and boundary:
+                if boundary and (job.protocol == "b0" or tree.src(d) == 1):
                     arrivals.origin = now
                     network.gst = now+job.loss_s
-                    network.rules = alternating_burst_rules(now, network.gst, n=job.n)
+                    network.rules = alternating_burst_rules(now, network.gst, n=job.n,
+                                                           committee_pools=1 if job.protocol == "b0" else 2)
                     return
 
     engine = build(cfg, (network, collector, Invariants(GENESIS, cfg.rules), Anchor()))
@@ -147,7 +156,9 @@ def run_job(job: Job) -> Row:
         router = process.node.router
         from torchsim.diem import DiemRouter
         from torchsim.torch import Overlay, drain
-        if isinstance(router, DiemRouter):
+        if isinstance(router, Direct):
+            router.instance._payload = arrivals.payload
+        elif isinstance(router, DiemRouter):
             router.payload = arrivals.payload
         else:
             assert isinstance(router, Overlay)
@@ -167,6 +178,24 @@ def run_job(job: Job) -> Row:
     assert finished(), f'censored cohort: {job}'
     stats = cohort_stats(collector.block_rows(), job.rate, origin, 0, job.window_s)
     assert stats.min >= -1e-9
+    if buildup_out is not None:
+        from buildup_metrics import buildup_measurements
+        buildup_out.write_text(json.dumps(buildup_measurements(collector.block_rows(),
+            origin,job.rate,job.window_s,job.loss_s,submission_bin_s,recovery_s))+'\n')
+    if throughput_out is not None:
+        from throughput_metrics import throughput_measurements
+        throughput_out.write_text(json.dumps(throughput_measurements(
+            collector.block_rows(), origin, job.rate, job.window_s, job.loss_s))+'\n')
+    if trace_out is not None:
+        records = []
+        for b in [b for b in collector.block_rows() if b.on_final_chain and b.payload > 0][:3]:
+            records.append(dict(protocol=job.protocol, first_tx=b.cum-b.payload+1,
+                last_tx=b.cum, kind=b.kind, src=b.src,
+                proposed_relative_s=b.proposed_at-origin,
+                certified_relative_s=b.certified_at-origin if b.certified_at is not None else None,
+                final_relative_s=b.final_at-origin if b.final_at is not None else None,
+                final_witness_view=b.final_view))
+        write_csv(trace_out, records)
     return Row(job.protocol, job.seed, job.pacing_ms, job.loss_s, job.load_pct,
                job.rate, stats.tx_count, stats.p50*1000, stats.p95*1000, stats.p99*1000,
                stats.mean*1000, origin, engine.now-origin,
@@ -176,9 +205,11 @@ def run_job(job: Job) -> Row:
 def cached_job(args: tuple[Job, str]) -> Row:
     job, folder = args
     path = Path(folder)/(hashlib.sha256(repr(job).encode()).hexdigest()+'.json')
-    if path.exists():
+    trace_out = (Path(folder).parents[1]/f'trace_{job.protocol}_1000ms.csv'
+                 if job.seed==0 and job.pacing_ms==1000 and job.loss_s==0 and job.load_pct==10 else None)
+    if path.exists() and (trace_out is None or trace_out.exists()):
         return Row(**json.loads(path.read_text()))
-    row = run_job(job)
+    row = run_job(job, trace_out=trace_out)
     path.write_text(json.dumps(asdict(row), indent=2)+'\n')
     return row
 
@@ -191,6 +222,8 @@ def run(config: Path, out: Path) -> None:
             fingerprint.update(f.relative_to(SIM).as_posix().encode())
             fingerprint.update(f.read_bytes())
     fingerprint.update(config.read_bytes())
+    from torchsim.sim.wan import CLOUDPING_MATRIX_PATH
+    fingerprint.update(CLOUDPING_MATRIX_PATH.read_bytes())
     source_hash = fingerprint.hexdigest()
     cache = out/'checkpoints'/source_hash
     cache.mkdir(parents=True, exist_ok=True)
@@ -203,7 +236,7 @@ def run(config: Path, out: Path) -> None:
         else:
             calibration_values = [run_case(Case('healthy_capacity', 'b0', s, n=spec['n'],
                        minlen=spec['minlen'], capacity=spec['capacity'], warmup=3, measured=20,
-                       payload_interval=pace/1000, qc_evidence_finality=True)).finalised_tx_per_s
+                       payload_interval=pace/1000, qc_evidence_finality=True, delay_mode='cloudping_archive')).finalised_tx_per_s
                       for s in range(spec['seeds'])]
             assert all(v is not None for v in calibration_values)
             mu = statistics.mean(v for v in calibration_values if v is not None)
@@ -211,7 +244,7 @@ def run(config: Path, out: Path) -> None:
         calibrations.append({'pacing_ms':pace,'capacity':mu})
         for loss in spec['loss_s']:
             for load in spec['load_pct']:
-                for protocol in ('torch','diem','b1'):
+                for protocol in EVALUATION_PROTOCOLS:
                     for seed in range(spec['seeds']):
                         jobs.append(Job(protocol, seed, pace, loss, load, mu*load/100,
                                         spec['n'], spec['minlen'], spec['capacity'],
@@ -224,16 +257,16 @@ def run(config: Path, out: Path) -> None:
     write_csv(out/'runs.csv', rows)
     summary = []
     table = ['Values are median across seeds of per-run p50 / p95 / p99, in milliseconds.',
-             'Identical tx stream for all three protocols, anchored at boundary QC; empty initial queue.',
+             'Identical tx stream for all three protocols, anchored at boundary QC (static FHS: virtual height marker); empty initial queue.',
              'Load percentage uses static-FHS capacity; 100% can overload rotating protocols.',
-             '', '| Pace ms | Loss s | Load % | Torch p50/p95/p99 | Diem p50/p95/p99 | B1 p50/p95/p99 |',
+             '', '| Pace ms | Loss s | Load % | Torch p50/p95/p99 | Diem p50/p95/p99 | Static FHS p50/p95/p99 |',
              '|---:|---:|---:|---:|---:|---:|']
     for pace in spec['pacing_ms']:
         for loss in spec['loss_s']:
             for load in spec['load_pct']:
                 entry: dict[str, float] = {'pacing_ms':pace,'loss_s':loss,'load_pct':load}
                 cells = []
-                for protocol in ('torch','diem','b1'):
+                for protocol in EVALUATION_PROTOCOLS:
                     group = [r for r in rows if (r.protocol,r.pacing_ms,r.loss_s,r.load_pct)==(protocol,pace,loss,load)]
                     assert len(group)==spec['seeds']
                     values = [statistics.median(getattr(r,metric) for r in group) for metric in ('p50_ms','p95_ms','p99_ms')]
@@ -242,12 +275,24 @@ def run(config: Path, out: Path) -> None:
                     cells.append(' / '.join(f'{v:.0f}' for v in values))
                 summary.append(entry)
                 table.append(f'| {pace:g} | {loss:g} | {load:g} | '+' | '.join(cells)+' |')
+    traces: list[dict[str, str]] = []
+    for protocol in EVALUATION_PROTOCOLS:
+        path = out/f'trace_{protocol}_1000ms.csv'
+        if path.exists():
+            traces.extend(csv.DictReader(path.open()))
+    if traces:
+        write_csv(out/'first_transactions_1000ms.csv', traces)
     write_csv(out/'table.csv',summary)
     (out/'TABLE.txt').write_text('\n'.join(table)+'\n')
     (out/'metadata.json').write_text(json.dumps({'config':spec,'source_commit':git_sha(),
           'source_sha256':source_hash,'python':sys.version,'platform':platform.platform(),
+          'network_model':'cloudping_archive',
+          'network_provenance':json.loads(CLOUDPING_MATRIX_PATH.read_text()),
+          'network_matrix_sha256':hashlib.sha256(CLOUDPING_MATRIX_PATH.read_bytes()).hexdigest(),
           'calibrations':calibrations,'endpoint':'first collected sufficient QC evidence',
-          'arrival_window':'(0,window_s] relative to boundary QC; same tx IDs per cell',
+          'protocols':EVALUATION_PROTOCOLS,
+          'arrival_window':'(0,window_s] relative to boundary QC or virtual marker; same tx IDs per cell',
+          'static_fhs_marker':'QC at height 2*M-2; committee remains unchanged; no epoch transition',
           'initial_queue':'empty; zero offered workload before boundary QC',
           'background_traffic':'continues until all selected transactions finalize',
           'seed_summary':'median of each run percentile; not pooled',

@@ -1,7 +1,7 @@
-# Matched transaction stream for each Torch / Diem / B1 comparison.
-pacing_ms = [0.0, 200.0, 1000.0]
-loss_s = [0.0, 2.0, 10.0]
-load_pct = [10.0, 50.0, 100.0]
+# Matched transaction stream for each Torch / Diem / static FHS comparison.
+pacing_ms = [0.0, 200.0, 500.0, 1000.0]
+loss_s = [0.0, 2.0, 5.0, 10.0]
+load_pct = [10.0, 30.0, 50.0, 100.0]
 n = 16
 minlen = 20
 capacity = 100

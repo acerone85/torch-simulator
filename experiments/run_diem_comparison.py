@@ -115,6 +115,9 @@ class Result:
     queue_cleared: bool | None
     payload_interval_ms: float = 0.0
     finality_observation: str = "proposal"
+    measured_finalised_tx: int | None = None
+    measurement_start_s: float | None = None
+    measurement_end_s: float | None = None
 
 
 def collector_for(cfg: Config) -> TraceCollector:
@@ -242,7 +245,8 @@ def run_case(case: Case) -> Result:
         def healthy_done() -> bool:
             return (progress.height >= (case.warmup+case.measured+2)*case.minlen+5
                     if case.protocol == 'b0' else collector.completed_handoffs() >= case.warmup+case.measured+2)
-        engine.run_until(healthy_done, limit=10000)
+        # Large epochs can legitimately span more than 10,000 simulated seconds.
+        engine.run_until(healthy_done, limit=max(10000.0,case.observation_s))
         assert healthy_done(), f'healthy/fault run did not finish: {case}'
 
     blocks = collector.block_rows()
@@ -253,6 +257,9 @@ def run_case(case: Case) -> Result:
     cohort = []
     empty, payload, full_clear, drain_p95 = 0.0, 1.0 if case.protocol=='b0' else 0.0, None, None
     tx_per_s: float | None = None
+    measured_tx: int | None = None
+    measurement_start: float | None = None
+    measurement_end: float | None = None
     if case.duration_s is None:
         if case.protocol == 'b0':
             window = [b for b in final if case.warmup*case.minlen < b.height <= (case.warmup+case.measured)*case.minlen]
@@ -275,7 +282,9 @@ def run_case(case: Case) -> Result:
         previous = [b for b in final if b.height<window[0].height]
         start_time = previous[-1].final_at if previous else 0.0
         assert start_time is not None and window[-1].final_at is not None
-        tx_per_s = sum(b.payload for b in window)/max(1e-12,window[-1].final_at-start_time)
+        measured_tx = sum(b.payload for b in window)
+        measurement_start, measurement_end = start_time, window[-1].final_at
+        tx_per_s = measured_tx/max(1e-12,measurement_end-measurement_start)
     else:
         assert snap_digest is not None
         snap_h=tree.height(snap_digest)
@@ -301,7 +310,8 @@ def run_case(case: Case) -> Result:
                   case.duration_s,empty,payload,lat.mean if lat else None,lat.p50 if lat else None,
                   lat.p95 if lat else None,lat.p99 if lat else None,tx_per_s,full_clear,drain_p95,
                   engine.now,time.perf_counter()-started,engine.network.sent['EpochChange'],queue_cleared,case.payload_interval*1000,
-                  'qc_evidence' if case.qc_evidence_finality else 'proposal')
+                  'qc_evidence' if case.qc_evidence_finality else 'proposal',
+                  measured_tx,measurement_start,measurement_end)
 
 
 def cached_case(args: tuple[Case, Path]) -> Result:
@@ -328,7 +338,7 @@ def run(out: Path, *, seeds: int | None=None, workers: int | None=None, config: 
     if not protocols or any(p not in PROTOCOLS for p in protocols):
         raise ValueError('invalid protocol list')
     delay_mode = str(spec.get('delay_mode', 'aws8'))
-    if delay_mode not in ('aws8', 'constant', 'jitter'):
+    if delay_mode not in ('aws8', 'cloudping_archive', 'constant', 'jitter'):
         raise ValueError('invalid delay mode')
     shared: SharedSettings = {'capacity': int(spec.get('capacity', 100)), 'delay_mode': cast(DelayKind, delay_mode),
               'jitter_frac': float(spec.get('jitter_frac', 0.1)),
@@ -343,6 +353,9 @@ def run(out: Path, *, seeds: int | None=None, workers: int | None=None, config: 
             source_hash.update(path.relative_to(SIM).as_posix().encode())
             source_hash.update(path.read_bytes())
     source_hash.update(config.read_bytes())
+    if shared["delay_mode"] == "cloudping_archive":
+        from torchsim.sim.wan import CLOUDPING_MATRIX_PATH
+        source_hash.update(CLOUDPING_MATRIX_PATH.read_bytes())
     fingerprint = source_hash.hexdigest()
     cache = out/'checkpoints'/fingerprint
     cache.mkdir(parents=True, exist_ok=True)
