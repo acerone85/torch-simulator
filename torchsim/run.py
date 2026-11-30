@@ -26,7 +26,7 @@ from torchsim.sim.workload import Workload
 from torchsim.sync import IntentSynchroniser, Process
 
 type SyncMode = Literal["intent", "backoff"]
-type DelayKind = Literal["constant", "jitter", "aws8"]
+type DelayKind = Literal["constant", "jitter", "aws8", "cloudping_archive"]
 
 
 @dataclass(frozen=True, slots=True)
@@ -98,6 +98,10 @@ def make_gamma(config: Config) -> Gamma:
 
 def make_delay(config: Config) -> tuple[DelayModel, float]:
     """Build the configured delay model and return `(model, max_delta)`."""
+    if config.delay_mode == "cloudping_archive":
+        from torchsim.sim.wan import archived_cloudping_delay
+        archive_wan = archived_cloudping_delay(config.seed, jitter_frac=config.jitter_frac, pool_size=config.n)
+        return archive_wan, archive_wan.max_delay
     if config.delay_mode == "aws8":
         wan = aws_8region_delay(config.seed, jitter_frac=config.jitter_frac, pool_size=config.n)
         return wan, wan.max_delay

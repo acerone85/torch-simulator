@@ -1,8 +1,9 @@
 """Region-matrix WAN delay model with deterministic CRN jitter (design §5).
 
-Inter-region RTTs in `AWS_8_RTT_MS` are based on published AWS inter-region CloudPing
-latency measurements across eight globally distributed regions (North America, Europe,
-Asia-Pacific, and South America), with a 1.0 ms intra-region datacenter RTT.
+The historical fixed matrix is retained for older experiments; its original
+measurement snapshot is not recorded. The archive-backed factory reads a matrix
+derived reproducibly from Zenodo record 11457020, including explicit aggregation
+and conversion assumptions in data/cloudping_v1_matrix.json.
 """
 
 from __future__ import annotations
@@ -13,6 +14,7 @@ from collections import Counter
 from collections.abc import Mapping
 from types import MappingProxyType
 from typing import Final
+from pathlib import Path
 
 from torchsim.sim.crn import u01
 from torchsim.types import Message, ValidatorId
@@ -45,7 +47,7 @@ def _symmetric_rtt_table(
     return table
 
 
-# Published AWS inter-region CloudPing RTT measurements (milliseconds, symmetric).
+# Historical fixed RTT model (milliseconds, symmetric); not the archive-derived matrix.
 AWS_8_RTT_MS: Final[dict[tuple[str, str], float]] = _symmetric_rtt_table(
     AWS_8_REGIONS,
     {
@@ -185,3 +187,16 @@ def aws_8region_delay(
         unit_ms=unit_ms,
         pool_size=pool_size,
     )
+
+
+CLOUDPING_MATRIX_PATH: Final = Path(__file__).resolve().parents[2] / "data/cloudping_v1_matrix.json"
+
+def archived_cloudping_delay(seed: int = 0, *, jitter_frac: float = 0.1,
+                             unit_ms: float = 1000.0, pool_size: int | None = None) -> RegionDelay:
+    """Eight-region delay derived from the pinned Zenodo archive; see JSON provenance."""
+    import json
+    data = json.loads(CLOUDPING_MATRIX_PATH.read_text())
+    regions = tuple(data['regions'])
+    matrix = {(a,b): float(data['rtt_model_ms'][a][b]) for a in regions for b in regions}
+    return RegionDelay(regions, matrix, seed=seed, jitter_frac=jitter_frac,
+                       unit_ms=unit_ms, pool_size=pool_size)
