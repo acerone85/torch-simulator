@@ -23,5 +23,7 @@
     "torchsim/sim/scheduler.py": "ec0fc2d7a87f89c3a6db33f374652af65d7f892a0b47a0a878131ec7d9b79b80",
     "experiments/run_matched_handoff.py": "06d6c28f26360b7704a6f550ec404a6c5a3f27564ca2194eb9f2a18970f0cc5b"
   },
-  "csv_sha256": "0d079326960f8abf073f8fadcdd331e057ecea342071ec3875124e74411d94b0"
+  "csv_sha256": "0d079326960f8abf073f8fadcdd331e057ecea342071ec3875124e74411d94b0",
+  "simulator_commit": "a2e72d00b83de169d9eece70ef89e44a28480ccc",
+  "simulator_commit_role": "Corresponding standalone implementation; not the commit used for the historical runs."
 }

@@ -1,7 +1,8 @@
 {
-  "source_branch": "feat/diem-simulator",
-  "source_head": "withheld",
-  "source_had_uncommitted_changes": true,
+  "simulator_commit": "a2e72d00b83de169d9eece70ef89e44a28480ccc",
+  "simulator_commit_role": "Corresponding standalone implementation; not the commit used for the historical runs.",
+  "fingerprint_scope": "standalone_release_sha256 refers to simulator_commit; original_sha256 retains imported source fingerprints.",
+  "imported_source_had_uncommitted_changes": true,
   "files": {
     "torchsim/__init__.py": {
       "original_sha256": "08da40a4378bf6d5ae0eaa346c2a614942e652e89458bde31ebfd7c995b9177d",
@@ -9,11 +10,11 @@
     },
     "torchsim/chain.py": {
       "original_sha256": "ef686f1ab2dcd056539cfa338afcccae7a3c7c32300fd8fbedae6ff87deee1fc",
-      "standalone_release_sha256": "ef686f1ab2dcd056539cfa338afcccae7a3c7c32300fd8fbedae6ff87deee1fc"
+      "standalone_release_sha256": "40c150e55f57505b5793eb05f2ef9a6be3f33e5f34890a7d122f8e32c602da95"
     },
     "torchsim/diem.py": {
       "original_sha256": "3aa86abc636150275916812bf12cefda05bb167e111b477bc3136ae32e34f98d",
-      "standalone_release_sha256": "3aa86abc636150275916812bf12cefda05bb167e111b477bc3136ae32e34f98d"
+      "standalone_release_sha256": "f01b355f25a2655cfd413b99bc95be33590ce10ef1f61d803322ff979adfc96a"
     },
     "torchsim/fhs.py": {
       "original_sha256": "e0865c4d6136cc091913efbea0d7c4a66ee122f62ef9c315615fff3b1335a885",
@@ -25,7 +26,7 @@
     },
     "torchsim/node.py": {
       "original_sha256": "ca629c1ae2a2bbc81619349926b0da916335233ef84fd67133e3fe40c95fb73a",
-      "standalone_release_sha256": "ca629c1ae2a2bbc81619349926b0da916335233ef84fd67133e3fe40c95fb73a"
+      "standalone_release_sha256": "b831f190ffd2ddbd9df7d3198681e060ff8d4455d49024408ea22056ff3cfc4e"
     },
     "torchsim/pacemaker.py": {
       "original_sha256": "eb94cb6dd7f1d3d5dc60954e4dcadfd1c3c1c88e08c892efc977bc5ce1178cfb",
@@ -33,7 +34,7 @@
     },
     "torchsim/rules.py": {
       "original_sha256": "e5ff941943e74423090e9c5a73e6195282bf6b77198da45837606274d0324afe",
-      "standalone_release_sha256": "e5ff941943e74423090e9c5a73e6195282bf6b77198da45837606274d0324afe"
+      "standalone_release_sha256": "70fc3a206e6130450bfe8ba7b93a20b7ef73775122948c510596814cfaeecc04"
     },
     "torchsim/run.py": {
       "original_sha256": "1729ae9aa0028f1ef38d1830d9f244bdf195a62f6e73e79754d49be2c6d6d582",
@@ -69,7 +70,7 @@
     },
     "torchsim/sim/faults.py": {
       "original_sha256": "41519100322e13dd004e90749a417ee2c686ceb620e639facbcbbd7a7287633c",
-      "standalone_release_sha256": "41519100322e13dd004e90749a417ee2c686ceb620e639facbcbbd7a7287633c"
+      "standalone_release_sha256": "0ce6cee908660a1865c7bc717a3d86ccbcd931647d47877b161dfd55d8b27aa7"
     },
     "torchsim/sim/network.py": {
       "original_sha256": "3a991380d0a7980aca76fb7b18252f9135183cb6c8543dde6fd3d3ff478db162",
@@ -89,7 +90,7 @@
     },
     "torchsim/sim/stats.py": {
       "original_sha256": "be007eaeef5d3b33fc082da8dc34d824c9276f240398818f77a122615017a2da",
-      "standalone_release_sha256": "be007eaeef5d3b33fc082da8dc34d824c9276f240398818f77a122615017a2da"
+      "standalone_release_sha256": "9d503188f276b2ffb1d94d66066da04cb237e2d408d5888d0db9c0fc4fc4c1e6"
     },
     "torchsim/sim/sweep.py": {
       "original_sha256": "18c7e9b6d5b9a6ee0751e908f0bd5c97f082ceda8231473571ac896613290c85",
@@ -101,7 +102,7 @@
     },
     "torchsim/sim/traces.py": {
       "original_sha256": "9aa5a545c0ecd35807692fcbbc0de62e6973b0c437fd0e97605d4c31f54c48fb",
-      "standalone_release_sha256": "9aa5a545c0ecd35807692fcbbc0de62e6973b0c437fd0e97605d4c31f54c48fb"
+      "standalone_release_sha256": "81e8bb92be69f8c11278f774ac92241c722e9144a8faf9f53d4df03b4efd173b"
     },
     "torchsim/sim/wan.py": {
       "original_sha256": "7a50a9b3874af1d23fe008fc3efbc5477ea306af5ed456157df7e92374dcffbf",
@@ -117,11 +118,11 @@
     },
     "torchsim/torch.py": {
       "original_sha256": "d849f8111e058e56d8c85f7ef9493f20cd4fbcba03c968d25f7a1961486175fc",
-      "standalone_release_sha256": "d849f8111e058e56d8c85f7ef9493f20cd4fbcba03c968d25f7a1961486175fc"
+      "standalone_release_sha256": "3490ffd9abfc06c386240af63a7eecd9373061c7bd34a3477b441f26b332eb9b"
     },
     "torchsim/types.py": {
       "original_sha256": "9b6f35c700e0011c85ce0605f7767805df2c5fa85127e09e0de08c4f50ea13e8",
-      "standalone_release_sha256": "9b6f35c700e0011c85ce0605f7767805df2c5fa85127e09e0de08c4f50ea13e8"
+      "standalone_release_sha256": "f2db7066f2a0b84113f13714799f20ffd5b6fe45623aa3406828b0d5cb6fc992"
     },
     "experiments/build_extended_figures.py": {
       "original_sha256": "7cb080f78db2fc9f72bf5436508193055684ff0d503d14a7e22f29ef9f4a9a8b",
@@ -129,11 +130,11 @@
     },
     "experiments/build_figures.py": {
       "original_sha256": "27a0f056354c84cf0c7ee707eec76d2433503b748b4abbdb0fb63f404b5e086a",
-      "standalone_release_sha256": "27a0f056354c84cf0c7ee707eec76d2433503b748b4abbdb0fb63f404b5e086a"
+      "standalone_release_sha256": "6f1d156619fe91971671e3d6ff4652a509b24a96abb4a92be9b2342dad6da911"
     },
     "experiments/build_matched_figures.py": {
       "original_sha256": "1c71f5e8d0b77d605a6500f3dc3879756107e90b09bef4e3d4c062e56ddd6a10",
-      "standalone_release_sha256": "19990dd33b79716178d45d32f3e6552884e8b74b69b1b11469cc7689b8e00a37"
+      "standalone_release_sha256": "c6a927b521dee053b57cd74a2de2132f5fefb4852b33d821332548e59232bff4"
     },
     "experiments/buildup_figures.py": {
       "original_sha256": "29bf68c0267a7230cd186d6bc4cacf0fafe0edb4837ec92357990181d312b305",
@@ -193,11 +194,11 @@
     },
     "experiments/run_e3b.py": {
       "original_sha256": "7e1949371d048fb5cfd82f192d9ec362b3e9fdab17eff2fce71f7018f0985266",
-      "standalone_release_sha256": "7e1949371d048fb5cfd82f192d9ec362b3e9fdab17eff2fce71f7018f0985266"
+      "standalone_release_sha256": "d8b2b1561ff92543999b5827610c641c9fa7cabce901c8f90ca58577ae41606b"
     },
     "experiments/run_e4.py": {
       "original_sha256": "a53fcf3b8c46f68303c347f27cf814224273793e810d2522bd93d1c9832f99f7",
-      "standalone_release_sha256": "a53fcf3b8c46f68303c347f27cf814224273793e810d2522bd93d1c9832f99f7"
+      "standalone_release_sha256": "a88ae0dc7a19eb273adca584e865a3a775bbfd391946951934a507a92f3c041d"
     },
     "experiments/run_e7_b3.py": {
       "original_sha256": "626eb4540268d0cdf4a3a31efa611aa6574386030a7f14aa03bb1405e014c49d",
@@ -205,7 +206,7 @@
     },
     "experiments/run_e8_load.py": {
       "original_sha256": "16669f036e2a54797d8892db8a6a15be64400f99c32da5096addbdd19d43b3f0",
-      "standalone_release_sha256": "16669f036e2a54797d8892db8a6a15be64400f99c32da5096addbdd19d43b3f0"
+      "standalone_release_sha256": "c09aaa92c151d760d680da263131a00da819945dc59aae3fb253bf045c8ef789"
     },
     "experiments/run_large_epoch_capacity.py": {
       "original_sha256": "70c8b2c6e24ef4552c8459de537302c503babe88c2072e4152ae0e03e45d703d",
@@ -297,7 +298,7 @@
     },
     "tests/timed/test_b1.py": {
       "original_sha256": "f9270ec79de7b0316f5b2d8d4f53c631c03ded7226177c90b72155e6c2060729",
-      "standalone_release_sha256": "f9270ec79de7b0316f5b2d8d4f53c631c03ded7226177c90b72155e6c2060729"
+      "standalone_release_sha256": "eb2b6860fecb6ada920ec8d95b716de08eb82ac5ed50671205e95dd48af62dc0"
     },
     "tests/timed/test_buildup_metrics.py": {
       "original_sha256": "ead34993664028955a4891371469fd9a5df4fe3ad74001abcf40e8021f0c4988",
@@ -309,7 +310,7 @@
     },
     "tests/timed/test_diem.py": {
       "original_sha256": "0f2014993aeac391d5cf3245c615b0d9c2f2adeb4c270d7daf03eccd59989f01",
-      "standalone_release_sha256": "0f2014993aeac391d5cf3245c615b0d9c2f2adeb4c270d7daf03eccd59989f01"
+      "standalone_release_sha256": "029367c809538524d704b0947150c2ca599cb9996910774743d988444eef88db"
     },
     "tests/timed/test_e4_byzantine.py": {
       "original_sha256": "fa2c3656893f485b6ec8b26f23d7c40377745318def18d4d141278b1e9ca6ce0",
