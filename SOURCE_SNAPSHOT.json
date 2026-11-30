@@ -1,5 +1,5 @@
 {
-  "simulator_commit": "4ba43170f36a9dde139147ea4703e83c440a89d6",
+  "simulator_commit": "0dbf51d073f2cbac6ed643395b08964018f4aef7",
   "simulator_commit_role": "Corresponding standalone implementation; not the commit used for the historical runs.",
   "fingerprint_scope": "standalone_release_sha256 refers to simulator_commit; original_sha256 retains imported source fingerprints.",
   "imported_source_had_uncommitted_changes": true,
@@ -10,15 +10,15 @@
     },
     "torchsim/chain.py": {
       "original_sha256": "ef686f1ab2dcd056539cfa338afcccae7a3c7c32300fd8fbedae6ff87deee1fc",
-      "standalone_release_sha256": "40c150e55f57505b5793eb05f2ef9a6be3f33e5f34890a7d122f8e32c602da95"
+      "standalone_release_sha256": "4c5b023138acb6ff82653708e1240d4e70b2f6bf0b692058cebe099d556e8380"
     },
     "torchsim/finality_gated.py": {
       "original_sha256": "3aa86abc636150275916812bf12cefda05bb167e111b477bc3136ae32e34f98d",
-      "standalone_release_sha256": "f01b355f25a2655cfd413b99bc95be33590ce10ef1f61d803322ff979adfc96a"
+      "standalone_release_sha256": "6658075b7e772f853caa48e0ef9c77de4b3ea2dcd4a40efc46d6e852206644c6"
     },
     "torchsim/fhs.py": {
       "original_sha256": "e0865c4d6136cc091913efbea0d7c4a66ee122f62ef9c315615fff3b1335a885",
-      "standalone_release_sha256": "e0865c4d6136cc091913efbea0d7c4a66ee122f62ef9c315615fff3b1335a885"
+      "standalone_release_sha256": "c554b9514dd87c61d2691c31f11efa0f9f38beae3dbdf6e60786a8a2db90c46e"
     },
     "torchsim/gamma.py": {
       "original_sha256": "015f5d4856fdb5b2a3c9707b346c38643f7e83ab4550009af97ee66405daef00",
@@ -26,7 +26,7 @@
     },
     "torchsim/node.py": {
       "original_sha256": "ca629c1ae2a2bbc81619349926b0da916335233ef84fd67133e3fe40c95fb73a",
-      "standalone_release_sha256": "b831f190ffd2ddbd9df7d3198681e060ff8d4455d49024408ea22056ff3cfc4e"
+      "standalone_release_sha256": "98b46ce7a11b4833d8d7d04bd067efa57d0b36914a9eb1c39f3f9cdae168b859"
     },
     "torchsim/pacemaker.py": {
       "original_sha256": "eb94cb6dd7f1d3d5dc60954e4dcadfd1c3c1c88e08c892efc977bc5ce1178cfb",
@@ -34,11 +34,11 @@
     },
     "torchsim/rules.py": {
       "original_sha256": "e5ff941943e74423090e9c5a73e6195282bf6b77198da45837606274d0324afe",
-      "standalone_release_sha256": "70fc3a206e6130450bfe8ba7b93a20b7ef73775122948c510596814cfaeecc04"
+      "standalone_release_sha256": "2f310b3152421392acd9c3a5b89984cc7e810f9e8ed4064d45ef42cc74c028b9"
     },
     "torchsim/run.py": {
       "original_sha256": "1729ae9aa0028f1ef38d1830d9f244bdf195a62f6e73e79754d49be2c6d6d582",
-      "standalone_release_sha256": "1729ae9aa0028f1ef38d1830d9f244bdf195a62f6e73e79754d49be2c6d6d582"
+      "standalone_release_sha256": "8409f27f4c3720baf6bb77b58360f87df0d9dd721180097af4a85d91e702ef0a"
     },
     "torchsim/sim/__init__.py": {
       "original_sha256": "e477ac89a26cc18e03891fc9ac96dc4d203ed1aab8f980fe643d0a8fa2dc4d86",
@@ -62,7 +62,7 @@
     },
     "torchsim/sim/finality_gated_traces.py": {
       "original_sha256": "c83862e7f41ce8a05d1099162ad2cb4b162cb3e37458ec2937864576f6e8134e",
-      "standalone_release_sha256": "c83862e7f41ce8a05d1099162ad2cb4b162cb3e37458ec2937864576f6e8134e"
+      "standalone_release_sha256": "005ecad37c49f89c91581d44c04132bd494a77ce389d348d8b62daad4e2562e2"
     },
     "torchsim/sim/engine.py": {
       "original_sha256": "58a93af2f032530662af3b87b288c7c95924dc795a725f836e7a707dde19e4e3",
@@ -70,7 +70,7 @@
     },
     "torchsim/sim/faults.py": {
       "original_sha256": "41519100322e13dd004e90749a417ee2c686ceb620e639facbcbbd7a7287633c",
-      "standalone_release_sha256": "0ce6cee908660a1865c7bc717a3d86ccbcd931647d47877b161dfd55d8b27aa7"
+      "standalone_release_sha256": "b7bfab8e3ada27b7e331a4166ef7bb929f177726b14f09dde83e1b22f3721a4c"
     },
     "torchsim/sim/network.py": {
       "original_sha256": "3a991380d0a7980aca76fb7b18252f9135183cb6c8543dde6fd3d3ff478db162",
@@ -102,7 +102,7 @@
     },
     "torchsim/sim/traces.py": {
       "original_sha256": "9aa5a545c0ecd35807692fcbbc0de62e6973b0c437fd0e97605d4c31f54c48fb",
-      "standalone_release_sha256": "2a8316a4b0c88648ad5ed5b7dddcb89cb893710b738805f04bd6e582d0652c50"
+      "standalone_release_sha256": "b8a1b6291e41bf8a77d8dcdf81361fb74096cbb3ddc8ae40aea1243466838c88"
     },
     "torchsim/sim/wan.py": {
       "original_sha256": "7a50a9b3874af1d23fe008fc3efbc5477ea306af5ed456157df7e92374dcffbf",
@@ -122,7 +122,7 @@
     },
     "torchsim/types.py": {
       "original_sha256": "9b6f35c700e0011c85ce0605f7767805df2c5fa85127e09e0de08c4f50ea13e8",
-      "standalone_release_sha256": "f2db7066f2a0b84113f13714799f20ffd5b6fe45623aa3406828b0d5cb6fc992"
+      "standalone_release_sha256": "306258e4d3e7520ac3e42176b22d3176524a0e43db2b6c196dbd96f39bb814ca"
     },
     "experiments/build_extended_figures.py": {
       "original_sha256": "7cb080f78db2fc9f72bf5436508193055684ff0d503d14a7e22f29ef9f4a9a8b",
@@ -134,11 +134,11 @@
     },
     "experiments/build_matched_figures.py": {
       "original_sha256": "1c71f5e8d0b77d605a6500f3dc3879756107e90b09bef4e3d4c062e56ddd6a10",
-      "standalone_release_sha256": "6687b1c06665f30fc03e72b590489eb785c8634364b5a16800083807211d9c89"
+      "standalone_release_sha256": "c8d447c83787cf0506bd84ae870c2af11b0496b15db9cbfda17aacbf8c75d049"
     },
     "experiments/buildup_figures.py": {
       "original_sha256": "29bf68c0267a7230cd186d6bc4cacf0fafe0edb4837ec92357990181d312b305",
-      "standalone_release_sha256": "375bae78f00e54c4450496d7efecea0f007f224cb8befae52332981a165b0827"
+      "standalone_release_sha256": "e3003c7858cbf0478f3d12e5695a8178724333661e4ffb90c5878f13c6173cd7"
     },
     "experiments/buildup_metrics.py": {
       "original_sha256": "10d9befce9e9ff28731593ea6c6e39936e6ab6ed46518cb8b1026ef896357ab9",
@@ -150,7 +150,7 @@
     },
     "experiments/finality_gated_comparison.toml": {
       "original_sha256": "53dbd73c40f47b4349095f505527568e2f15d541e721db1b31d180a09b1d4386",
-      "standalone_release_sha256": "53dbd73c40f47b4349095f505527568e2f15d541e721db1b31d180a09b1d4386"
+      "standalone_release_sha256": "aaa250da0b9d15cd7509b7d805d41041179da471fc74de739d2cd3b32e50c41d"
     },
     "experiments/e1_happy.toml": {
       "original_sha256": "e7db1897e988c43f0d64e5e37c4365d03a4f2e7e7ead07ef7e985d576ddf2a61",
@@ -174,15 +174,15 @@
     },
     "experiments/matched_handoff.toml": {
       "original_sha256": "06e04479091fd81c10dc541946eb1698bfbf1eaab8b12ba1bfe0c5bd1df0a1a1",
-      "standalone_release_sha256": "06e04479091fd81c10dc541946eb1698bfbf1eaab8b12ba1bfe0c5bd1df0a1a1"
+      "standalone_release_sha256": "d225b1024197f57aa9ebd6fadb3d68c471f6b6512db360b96decf0d14f5a21b3"
     },
     "experiments/pacing_pilot.toml": {
       "original_sha256": "b32e913a8fb2196193702fd9a352160bb5c0076567812329e72accc999f70fe2",
-      "standalone_release_sha256": "b32e913a8fb2196193702fd9a352160bb5c0076567812329e72accc999f70fe2"
+      "standalone_release_sha256": "b2e1bca037c77a1485ef12f07adb3739d4c08e63850730320cd1683846ecc962"
     },
     "experiments/pacing_pilot_zero.toml": {
       "original_sha256": "44c6e366d2abc0c7a5aada880a13768a98d237bd80228d6bfc42575bd9797d3f",
-      "standalone_release_sha256": "44c6e366d2abc0c7a5aada880a13768a98d237bd80228d6bfc42575bd9797d3f"
+      "standalone_release_sha256": "c617770b4def1ddb009a491ef5a8562effc27231b936ee6f288075e1d7447ea8"
     },
     "experiments/prolonged_throughput.toml": {
       "original_sha256": "4f7d0869934d6e522f58d34c835d1f53d9befa940189011131799e9080ad08a0",
@@ -190,7 +190,7 @@
     },
     "experiments/run_finality_gated_comparison.py": {
       "original_sha256": "81c1b25445afa6765c7876f3eb49d8167d133c56210b8d3162041632a587fc7e",
-      "standalone_release_sha256": "bbf1b0887d70c7ce6c029905e0411395039a30558fd91e18644c51aa0e12be9d"
+      "standalone_release_sha256": "0268789f62114ae8305d94e94eadec246a61704eff20f6fa96ca661a32cf51fc"
     },
     "experiments/run_e3b.py": {
       "original_sha256": "7e1949371d048fb5cfd82f192d9ec362b3e9fdab17eff2fce71f7018f0985266",
@@ -210,11 +210,11 @@
     },
     "experiments/run_large_epoch_capacity.py": {
       "original_sha256": "70c8b2c6e24ef4552c8459de537302c503babe88c2072e4152ae0e03e45d703d",
-      "standalone_release_sha256": "70c8b2c6e24ef4552c8459de537302c503babe88c2072e4152ae0e03e45d703d"
+      "standalone_release_sha256": "c5b1b979b2b48449fa349d021fd3c1325a7ade787cacd046fa3bdcfdaf83cd9c"
     },
     "experiments/run_matched_handoff.py": {
       "original_sha256": "06d6c28f26360b7704a6f550ec404a6c5a3f27564ca2194eb9f2a18970f0cc5b",
-      "standalone_release_sha256": "06d6c28f26360b7704a6f550ec404a6c5a3f27564ca2194eb9f2a18970f0cc5b"
+      "standalone_release_sha256": "6a611c91a032cdea99643e19b9032bb6d5b76740dd5f44fd7f3125eeb4d4ec24"
     },
     "experiments/run_prolonged_throughput.py": {
       "original_sha256": "ba34550235466db2f86c9af87872f6829c8fe4c548de9d7fcee02c0a8de1da98",
@@ -222,7 +222,7 @@
     },
     "experiments/run_throughput.py": {
       "original_sha256": "9c3629e424eaccfe31cba1edbed862338cf2550686ad67bd7617a50bce42162a",
-      "standalone_release_sha256": "9c3629e424eaccfe31cba1edbed862338cf2550686ad67bd7617a50bce42162a"
+      "standalone_release_sha256": "fa344575a5f4caf8ea8944a3406573eb146cc9097d846ed527be3c5df9b43aa0"
     },
     "experiments/throughput.toml": {
       "original_sha256": "c7eb0f5816832ef88f8937c08c563c6c24f75d99596adb9aac2a2c91180c4be3",
@@ -230,7 +230,7 @@
     },
     "experiments/throughput_figures.py": {
       "original_sha256": "cd1639e65306f90b4d2cb9bb86cd028e7db11f6b3587c98fb4f01dc76dd624bf",
-      "standalone_release_sha256": "f8430d5eaef0aa1c763234bccef4d80871efcf3b234944fafebdbef51acb8e1f"
+      "standalone_release_sha256": "c1a4f955f266fa5b6a8bd81aa5c34f2620ca86c449a9c627dc9eca0de8ea466d"
     },
     "experiments/throughput_metrics.py": {
       "original_sha256": "b309a7d2a3726894b1fb57dfe35718fddc15b361ce27b67363d5e2352218d42f",
@@ -302,7 +302,7 @@
     },
     "tests/timed/test_buildup_metrics.py": {
       "original_sha256": "ead34993664028955a4891371469fd9a5df4fe3ad74001abcf40e8021f0c4988",
-      "standalone_release_sha256": "ead34993664028955a4891371469fd9a5df4fe3ad74001abcf40e8021f0c4988"
+      "standalone_release_sha256": "4e21fb45770351ae47d6f14aeccf4630eb61e70662d231cf66b9c6b544bcbaf9"
     },
     "tests/timed/test_determinism.py": {
       "original_sha256": "e84f0c7fec15a03a8e78201e27c0fa71bcf8396a8bc2de2b7d5ba62a49599a96",
@@ -310,7 +310,7 @@
     },
     "tests/timed/test_finality_gated.py": {
       "original_sha256": "0f2014993aeac391d5cf3245c615b0d9c2f2adeb4c270d7daf03eccd59989f01",
-      "standalone_release_sha256": "029367c809538524d704b0947150c2ca599cb9996910774743d988444eef88db"
+      "standalone_release_sha256": "2b4f9a85830fb30cbfc14eda64c5e32ae3fa46e10fd0a84f2e97970d9b998fb8"
     },
     "tests/timed/test_e4_byzantine.py": {
       "original_sha256": "fa2c3656893f485b6ec8b26f23d7c40377745318def18d4d141278b1e9ca6ce0",
@@ -338,11 +338,11 @@
     },
     "tests/timed/test_matched_handoff.py": {
       "original_sha256": "47c7cf9839f4cf12a499ecdf760c45e81ecccd57b1c31be4d4bbea0c7c301075",
-      "standalone_release_sha256": "47c7cf9839f4cf12a499ecdf760c45e81ecccd57b1c31be4d4bbea0c7c301075"
+      "standalone_release_sha256": "13268f5ea5c5d65ccf581d567fca5ef983be0fa3eb377a90cdb9b8cd921426cf"
     },
     "tests/timed/test_pacing.py": {
       "original_sha256": "fda9af7a7da102dd05f88d0d08ef77b99567c7147c32e0ef42744f01321fca94",
-      "standalone_release_sha256": "fda9af7a7da102dd05f88d0d08ef77b99567c7147c32e0ef42744f01321fca94"
+      "standalone_release_sha256": "d8268334706f6e11a53b4481efcbc7d585be9ca68ea3eb07e74004a7f9a6964d"
     },
     "tests/timed/test_scheduler.py": {
       "original_sha256": "d010fa46cab69d1785d53e924cb088c1c820857958ba614bea9fbf1ac510504f",
@@ -354,7 +354,7 @@
     },
     "tests/timed/test_throughput_metrics.py": {
       "original_sha256": "0f458daaea08f60b06aa5fcfbed9465a36d8964c4eb1260813b631c54bddb3c5",
-      "standalone_release_sha256": "0f458daaea08f60b06aa5fcfbed9465a36d8964c4eb1260813b631c54bddb3c5"
+      "standalone_release_sha256": "ba6f058b80ac40f6f85a4face590da3370bd3bab5abd60cfac1ab849d31ec032"
     },
     "tests/timed/test_timers.py": {
       "original_sha256": "360269a9c24edd3bcde24fc6c79b3da372986a73ac7e98b00241c1f6f27c14c8",
@@ -438,11 +438,12 @@
     },
     "data/reviewed_accepted_blocks.provenance.json": {
       "original_sha256": "e816cc3482e530c82b1a127ddb514febafe7f2b9219b1221139ec1d067e80678",
-      "standalone_release_sha256": "fcc99d61a736a0567d12ab02d994122b3d0a613c60e06d4d6e51b8bd5f8053e1"
+      "standalone_release_sha256": "701565972058410219cebf28fd1b73204ba027ab6ffd38717fb6a83cb35062db"
     }
   },
   "release_only_python_files": {
-    "experiments/check_reference_results.py": "6038c12ed1daac9c4a4429830e754ada8e3f6555dfc2f4975f22611be5d10a97",
-    "tests/unit/test_csv_compression.py": "651ca51499d3adbd5d9f43431bb881cd7caa24d1f9ee7c147fefa8777fd84c88"
+    "experiments/check_reference_results.py": "5316fadf380bd7d997eae238c6d2ff3fb588f435bc743d9855a8c5ee85fecc6f",
+    "tests/unit/test_csv_compression.py": "651ca51499d3adbd5d9f43431bb881cd7caa24d1f9ee7c147fefa8777fd84c88",
+    "tests/unit/test_hash_namespaces.py": "65818d7383d94e771faf4dfc79b6e60e20b93eca3b7875694fc31be3777f666d"
   }
 }
