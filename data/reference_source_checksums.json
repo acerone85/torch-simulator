@@ -1,0 +1,30 @@
+[
+  {
+    "description": "Diem drain proposals",
+    "local_audit_filename": "proposal_generator.rs",
+    "sha256": "f43c9e90de2afca4675cca637cb703939838a78c202960ccfc85f7e9f430afee",
+    "revision": "3b774462384ea37dd46f1c67b525f03937c45a0a",
+    "accessed": "2026-11-25"
+  },
+  {
+    "description": "Diem epoch-change proof broadcast",
+    "local_audit_filename": "sync_manager.rs",
+    "sha256": "4a078347532a26c212b3259c3f0748834343f742458b9e8016fbeecaa7ef4562",
+    "revision": "3b774462384ea37dd46f1c67b525f03937c45a0a",
+    "accessed": "2026-11-25"
+  },
+  {
+    "description": "Diem synthetic genesis QC",
+    "local_audit_filename": "quorum_cert.rs",
+    "sha256": "02d373991ba4b6adc7e341f650123edb98665bacc3d7ce2a318fc64dfce13541",
+    "revision": "3b774462384ea37dd46f1c67b525f03937c45a0a",
+    "accessed": "2026-11-25"
+  },
+  {
+    "description": "CloudPing measurement service",
+    "local_audit_filename": "cloudping_README.md",
+    "sha256": "7de2cb0e90a03e5b3953b4d9f8a9b9175ae8d82b34a9140406e762c4324904e1",
+    "revision": "f955c8d82e4e9a60d79a3dd43b8ae940308555bf",
+    "accessed": "2026-11-25"
+  }
+]

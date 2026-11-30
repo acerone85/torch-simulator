@@ -1,0 +1,50 @@
+{
+  "source_sha256": "49f8d70ec08e09d07ba10d6c6889a359ec15c16a54d9685b66a761d58fcc0d9d",
+  "config": {
+    "epoch_parameters": [
+      5,
+      10,
+      20,
+      50
+    ],
+    "pacing_ms": [
+      0,
+      200,
+      500,
+      1000
+    ],
+    "n": 16,
+    "capacity": 100,
+    "warmup_epochs": 3,
+    "measured_epochs": 20,
+    "seeds": 3,
+    "workers": 4
+  },
+  "network_matrix_sha256": "24af4b8bd6760463de05e20f338b6dc68155485892fe004dc6028c9446def4cc",
+  "matched_runs": 576,
+  "capacity_runs": 144,
+  "matched_submission_window_s": 30,
+  "matched_bin_s": 1,
+  "matched_latency_results_unchanged": true,
+  "membership": "two disjoint committees of 16; static FHS retains one committee",
+  "counts": "transaction IDs 1..floor(rate*30) on eventual final chain; first QC aggregation or first sufficient QC finality evidence",
+  "windows": "half-open [0,D), [D,30), [0,30) relative to matched anchor; D=0 loss TPS undefined",
+  "capacity": "saturated payloads; warmup 3 epochs, measure 20 completed epochs; TPS from finalised transaction count divided by finality-event time span",
+  "capacity_epoch_parameters": [
+    5,
+    10,
+    20,
+    50
+  ],
+  "capacity_pacing_ms": [
+    0,
+    200,
+    500,
+    1000
+  ],
+  "seeds": [
+    0,
+    1,
+    2
+  ]
+}

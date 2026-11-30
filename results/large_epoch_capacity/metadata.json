@@ -1,0 +1,1009 @@
+{
+  "config": {
+    "epoch_parameters": [
+      100,
+      1000,
+      10000
+    ],
+    "pacing_ms": [
+      0,
+      200,
+      500,
+      1000
+    ],
+    "n": 16,
+    "capacity": 100,
+    "seeds": 3,
+    "workers": 4,
+    "warmup_epochs": 3,
+    "measured_epochs": 20,
+    "simulation_limit_s": 300000.0,
+    "large_epoch": {
+      "threshold": 10000,
+      "warmup_epochs": 1,
+      "measured_epochs": 2
+    }
+  },
+  "source_sha256": "95da8ce3a82e9aa74e04199ca0b159eba3d5302cf6fb8e01878d0990045bb9c4",
+  "network_matrix_sha256": "24af4b8bd6760463de05e20f338b6dc68155485892fe004dc6028c9446def4cc",
+  "runs": 108,
+  "experiment": "healthy saturated payloads; all protocols use own boundary rules; count finalised transactions divided by elapsed finality-event span",
+  "endpoint": "first produced sufficient QC finality evidence",
+  "window": "M=100/1000: 3 warmup and 20 measured epochs; M=10000: 1 warmup and 2 measured epochs to bound cost; per-run windows recorded",
+  "timers": "unchanged run_case healthy policy; no faults or adversarial holds",
+  "seed_summary": "median TPS across three seeds; min/max also recorded",
+  "jobs": [
+    {
+      "protocol": "torch",
+      "seed": 0,
+      "minlen": 100,
+      "pacing_ms": 0.0,
+      "warmup": 3,
+      "measured": 20,
+      "simulation_limit_s": 300000.0
+    },
+    {
+      "protocol": "torch",
+      "seed": 1,
+      "minlen": 100,
+      "pacing_ms": 0.0,
+      "warmup": 3,
+      "measured": 20,
+      "simulation_limit_s": 300000.0
+    },
+    {
+      "protocol": "torch",
+      "seed": 2,
+      "minlen": 100,
+      "pacing_ms": 0.0,
+      "warmup": 3,
+      "measured": 20,
+      "simulation_limit_s": 300000.0
+    },
+    {
+      "protocol": "diem",
+      "seed": 0,
+      "minlen": 100,
+      "pacing_ms": 0.0,
+      "warmup": 3,
+      "measured": 20,
+      "simulation_limit_s": 300000.0
+    },
+    {
+      "protocol": "diem",
+      "seed": 1,
+      "minlen": 100,
+      "pacing_ms": 0.0,
+      "warmup": 3,
+      "measured": 20,
+      "simulation_limit_s": 300000.0
+    },
+    {
+      "protocol": "diem",
+      "seed": 2,
+      "minlen": 100,
+      "pacing_ms": 0.0,
+      "warmup": 3,
+      "measured": 20,
+      "simulation_limit_s": 300000.0
+    },
+    {
+      "protocol": "b0",
+      "seed": 0,
+      "minlen": 100,
+      "pacing_ms": 0.0,
+      "warmup": 3,
+      "measured": 20,
+      "simulation_limit_s": 300000.0
+    },
+    {
+      "protocol": "b0",
+      "seed": 1,
+      "minlen": 100,
+      "pacing_ms": 0.0,
+      "warmup": 3,
+      "measured": 20,
+      "simulation_limit_s": 300000.0
+    },
+    {
+      "protocol": "b0",
+      "seed": 2,
+      "minlen": 100,
+      "pacing_ms": 0.0,
+      "warmup": 3,
+      "measured": 20,
+      "simulation_limit_s": 300000.0
+    },
+    {
+      "protocol": "torch",
+      "seed": 0,
+      "minlen": 100,
+      "pacing_ms": 200.0,
+      "warmup": 3,
+      "measured": 20,
+      "simulation_limit_s": 300000.0
+    },
+    {
+      "protocol": "torch",
+      "seed": 1,
+      "minlen": 100,
+      "pacing_ms": 200.0,
+      "warmup": 3,
+      "measured": 20,
+      "simulation_limit_s": 300000.0
+    },
+    {
+      "protocol": "torch",
+      "seed": 2,
+      "minlen": 100,
+      "pacing_ms": 200.0,
+      "warmup": 3,
+      "measured": 20,
+      "simulation_limit_s": 300000.0
+    },
+    {
+      "protocol": "diem",
+      "seed": 0,
+      "minlen": 100,
+      "pacing_ms": 200.0,
+      "warmup": 3,
+      "measured": 20,
+      "simulation_limit_s": 300000.0
+    },
+    {
+      "protocol": "diem",
+      "seed": 1,
+      "minlen": 100,
+      "pacing_ms": 200.0,
+      "warmup": 3,
+      "measured": 20,
+      "simulation_limit_s": 300000.0
+    },
+    {
+      "protocol": "diem",
+      "seed": 2,
+      "minlen": 100,
+      "pacing_ms": 200.0,
+      "warmup": 3,
+      "measured": 20,
+      "simulation_limit_s": 300000.0
+    },
+    {
+      "protocol": "b0",
+      "seed": 0,
+      "minlen": 100,
+      "pacing_ms": 200.0,
+      "warmup": 3,
+      "measured": 20,
+      "simulation_limit_s": 300000.0
+    },
+    {
+      "protocol": "b0",
+      "seed": 1,
+      "minlen": 100,
+      "pacing_ms": 200.0,
+      "warmup": 3,
+      "measured": 20,
+      "simulation_limit_s": 300000.0
+    },
+    {
+      "protocol": "b0",
+      "seed": 2,
+      "minlen": 100,
+      "pacing_ms": 200.0,
+      "warmup": 3,
+      "measured": 20,
+      "simulation_limit_s": 300000.0
+    },
+    {
+      "protocol": "torch",
+      "seed": 0,
+      "minlen": 100,
+      "pacing_ms": 500.0,
+      "warmup": 3,
+      "measured": 20,
+      "simulation_limit_s": 300000.0
+    },
+    {
+      "protocol": "torch",
+      "seed": 1,
+      "minlen": 100,
+      "pacing_ms": 500.0,
+      "warmup": 3,
+      "measured": 20,
+      "simulation_limit_s": 300000.0
+    },
+    {
+      "protocol": "torch",
+      "seed": 2,
+      "minlen": 100,
+      "pacing_ms": 500.0,
+      "warmup": 3,
+      "measured": 20,
+      "simulation_limit_s": 300000.0
+    },
+    {
+      "protocol": "diem",
+      "seed": 0,
+      "minlen": 100,
+      "pacing_ms": 500.0,
+      "warmup": 3,
+      "measured": 20,
+      "simulation_limit_s": 300000.0
+    },
+    {
+      "protocol": "diem",
+      "seed": 1,
+      "minlen": 100,
+      "pacing_ms": 500.0,
+      "warmup": 3,
+      "measured": 20,
+      "simulation_limit_s": 300000.0
+    },
+    {
+      "protocol": "diem",
+      "seed": 2,
+      "minlen": 100,
+      "pacing_ms": 500.0,
+      "warmup": 3,
+      "measured": 20,
+      "simulation_limit_s": 300000.0
+    },
+    {
+      "protocol": "b0",
+      "seed": 0,
+      "minlen": 100,
+      "pacing_ms": 500.0,
+      "warmup": 3,
+      "measured": 20,
+      "simulation_limit_s": 300000.0
+    },
+    {
+      "protocol": "b0",
+      "seed": 1,
+      "minlen": 100,
+      "pacing_ms": 500.0,
+      "warmup": 3,
+      "measured": 20,
+      "simulation_limit_s": 300000.0
+    },
+    {
+      "protocol": "b0",
+      "seed": 2,
+      "minlen": 100,
+      "pacing_ms": 500.0,
+      "warmup": 3,
+      "measured": 20,
+      "simulation_limit_s": 300000.0
+    },
+    {
+      "protocol": "torch",
+      "seed": 0,
+      "minlen": 100,
+      "pacing_ms": 1000.0,
+      "warmup": 3,
+      "measured": 20,
+      "simulation_limit_s": 300000.0
+    },
+    {
+      "protocol": "torch",
+      "seed": 1,
+      "minlen": 100,
+      "pacing_ms": 1000.0,
+      "warmup": 3,
+      "measured": 20,
+      "simulation_limit_s": 300000.0
+    },
+    {
+      "protocol": "torch",
+      "seed": 2,
+      "minlen": 100,
+      "pacing_ms": 1000.0,
+      "warmup": 3,
+      "measured": 20,
+      "simulation_limit_s": 300000.0
+    },
+    {
+      "protocol": "diem",
+      "seed": 0,
+      "minlen": 100,
+      "pacing_ms": 1000.0,
+      "warmup": 3,
+      "measured": 20,
+      "simulation_limit_s": 300000.0
+    },
+    {
+      "protocol": "diem",
+      "seed": 1,
+      "minlen": 100,
+      "pacing_ms": 1000.0,
+      "warmup": 3,
+      "measured": 20,
+      "simulation_limit_s": 300000.0
+    },
+    {
+      "protocol": "diem",
+      "seed": 2,
+      "minlen": 100,
+      "pacing_ms": 1000.0,
+      "warmup": 3,
+      "measured": 20,
+      "simulation_limit_s": 300000.0
+    },
+    {
+      "protocol": "b0",
+      "seed": 0,
+      "minlen": 100,
+      "pacing_ms": 1000.0,
+      "warmup": 3,
+      "measured": 20,
+      "simulation_limit_s": 300000.0
+    },
+    {
+      "protocol": "b0",
+      "seed": 1,
+      "minlen": 100,
+      "pacing_ms": 1000.0,
+      "warmup": 3,
+      "measured": 20,
+      "simulation_limit_s": 300000.0
+    },
+    {
+      "protocol": "b0",
+      "seed": 2,
+      "minlen": 100,
+      "pacing_ms": 1000.0,
+      "warmup": 3,
+      "measured": 20,
+      "simulation_limit_s": 300000.0
+    },
+    {
+      "protocol": "torch",
+      "seed": 0,
+      "minlen": 1000,
+      "pacing_ms": 0.0,
+      "warmup": 3,
+      "measured": 20,
+      "simulation_limit_s": 300000.0
+    },
+    {
+      "protocol": "torch",
+      "seed": 1,
+      "minlen": 1000,
+      "pacing_ms": 0.0,
+      "warmup": 3,
+      "measured": 20,
+      "simulation_limit_s": 300000.0
+    },
+    {
+      "protocol": "torch",
+      "seed": 2,
+      "minlen": 1000,
+      "pacing_ms": 0.0,
+      "warmup": 3,
+      "measured": 20,
+      "simulation_limit_s": 300000.0
+    },
+    {
+      "protocol": "diem",
+      "seed": 0,
+      "minlen": 1000,
+      "pacing_ms": 0.0,
+      "warmup": 3,
+      "measured": 20,
+      "simulation_limit_s": 300000.0
+    },
+    {
+      "protocol": "diem",
+      "seed": 1,
+      "minlen": 1000,
+      "pacing_ms": 0.0,
+      "warmup": 3,
+      "measured": 20,
+      "simulation_limit_s": 300000.0
+    },
+    {
+      "protocol": "diem",
+      "seed": 2,
+      "minlen": 1000,
+      "pacing_ms": 0.0,
+      "warmup": 3,
+      "measured": 20,
+      "simulation_limit_s": 300000.0
+    },
+    {
+      "protocol": "b0",
+      "seed": 0,
+      "minlen": 1000,
+      "pacing_ms": 0.0,
+      "warmup": 3,
+      "measured": 20,
+      "simulation_limit_s": 300000.0
+    },
+    {
+      "protocol": "b0",
+      "seed": 1,
+      "minlen": 1000,
+      "pacing_ms": 0.0,
+      "warmup": 3,
+      "measured": 20,
+      "simulation_limit_s": 300000.0
+    },
+    {
+      "protocol": "b0",
+      "seed": 2,
+      "minlen": 1000,
+      "pacing_ms": 0.0,
+      "warmup": 3,
+      "measured": 20,
+      "simulation_limit_s": 300000.0
+    },
+    {
+      "protocol": "torch",
+      "seed": 0,
+      "minlen": 1000,
+      "pacing_ms": 200.0,
+      "warmup": 3,
+      "measured": 20,
+      "simulation_limit_s": 300000.0
+    },
+    {
+      "protocol": "torch",
+      "seed": 1,
+      "minlen": 1000,
+      "pacing_ms": 200.0,
+      "warmup": 3,
+      "measured": 20,
+      "simulation_limit_s": 300000.0
+    },
+    {
+      "protocol": "torch",
+      "seed": 2,
+      "minlen": 1000,
+      "pacing_ms": 200.0,
+      "warmup": 3,
+      "measured": 20,
+      "simulation_limit_s": 300000.0
+    },
+    {
+      "protocol": "diem",
+      "seed": 0,
+      "minlen": 1000,
+      "pacing_ms": 200.0,
+      "warmup": 3,
+      "measured": 20,
+      "simulation_limit_s": 300000.0
+    },
+    {
+      "protocol": "diem",
+      "seed": 1,
+      "minlen": 1000,
+      "pacing_ms": 200.0,
+      "warmup": 3,
+      "measured": 20,
+      "simulation_limit_s": 300000.0
+    },
+    {
+      "protocol": "diem",
+      "seed": 2,
+      "minlen": 1000,
+      "pacing_ms": 200.0,
+      "warmup": 3,
+      "measured": 20,
+      "simulation_limit_s": 300000.0
+    },
+    {
+      "protocol": "b0",
+      "seed": 0,
+      "minlen": 1000,
+      "pacing_ms": 200.0,
+      "warmup": 3,
+      "measured": 20,
+      "simulation_limit_s": 300000.0
+    },
+    {
+      "protocol": "b0",
+      "seed": 1,
+      "minlen": 1000,
+      "pacing_ms": 200.0,
+      "warmup": 3,
+      "measured": 20,
+      "simulation_limit_s": 300000.0
+    },
+    {
+      "protocol": "b0",
+      "seed": 2,
+      "minlen": 1000,
+      "pacing_ms": 200.0,
+      "warmup": 3,
+      "measured": 20,
+      "simulation_limit_s": 300000.0
+    },
+    {
+      "protocol": "torch",
+      "seed": 0,
+      "minlen": 1000,
+      "pacing_ms": 500.0,
+      "warmup": 3,
+      "measured": 20,
+      "simulation_limit_s": 300000.0
+    },
+    {
+      "protocol": "torch",
+      "seed": 1,
+      "minlen": 1000,
+      "pacing_ms": 500.0,
+      "warmup": 3,
+      "measured": 20,
+      "simulation_limit_s": 300000.0
+    },
+    {
+      "protocol": "torch",
+      "seed": 2,
+      "minlen": 1000,
+      "pacing_ms": 500.0,
+      "warmup": 3,
+      "measured": 20,
+      "simulation_limit_s": 300000.0
+    },
+    {
+      "protocol": "diem",
+      "seed": 0,
+      "minlen": 1000,
+      "pacing_ms": 500.0,
+      "warmup": 3,
+      "measured": 20,
+      "simulation_limit_s": 300000.0
+    },
+    {
+      "protocol": "diem",
+      "seed": 1,
+      "minlen": 1000,
+      "pacing_ms": 500.0,
+      "warmup": 3,
+      "measured": 20,
+      "simulation_limit_s": 300000.0
+    },
+    {
+      "protocol": "diem",
+      "seed": 2,
+      "minlen": 1000,
+      "pacing_ms": 500.0,
+      "warmup": 3,
+      "measured": 20,
+      "simulation_limit_s": 300000.0
+    },
+    {
+      "protocol": "b0",
+      "seed": 0,
+      "minlen": 1000,
+      "pacing_ms": 500.0,
+      "warmup": 3,
+      "measured": 20,
+      "simulation_limit_s": 300000.0
+    },
+    {
+      "protocol": "b0",
+      "seed": 1,
+      "minlen": 1000,
+      "pacing_ms": 500.0,
+      "warmup": 3,
+      "measured": 20,
+      "simulation_limit_s": 300000.0
+    },
+    {
+      "protocol": "b0",
+      "seed": 2,
+      "minlen": 1000,
+      "pacing_ms": 500.0,
+      "warmup": 3,
+      "measured": 20,
+      "simulation_limit_s": 300000.0
+    },
+    {
+      "protocol": "torch",
+      "seed": 0,
+      "minlen": 1000,
+      "pacing_ms": 1000.0,
+      "warmup": 3,
+      "measured": 20,
+      "simulation_limit_s": 300000.0
+    },
+    {
+      "protocol": "torch",
+      "seed": 1,
+      "minlen": 1000,
+      "pacing_ms": 1000.0,
+      "warmup": 3,
+      "measured": 20,
+      "simulation_limit_s": 300000.0
+    },
+    {
+      "protocol": "torch",
+      "seed": 2,
+      "minlen": 1000,
+      "pacing_ms": 1000.0,
+      "warmup": 3,
+      "measured": 20,
+      "simulation_limit_s": 300000.0
+    },
+    {
+      "protocol": "diem",
+      "seed": 0,
+      "minlen": 1000,
+      "pacing_ms": 1000.0,
+      "warmup": 3,
+      "measured": 20,
+      "simulation_limit_s": 300000.0
+    },
+    {
+      "protocol": "diem",
+      "seed": 1,
+      "minlen": 1000,
+      "pacing_ms": 1000.0,
+      "warmup": 3,
+      "measured": 20,
+      "simulation_limit_s": 300000.0
+    },
+    {
+      "protocol": "diem",
+      "seed": 2,
+      "minlen": 1000,
+      "pacing_ms": 1000.0,
+      "warmup": 3,
+      "measured": 20,
+      "simulation_limit_s": 300000.0
+    },
+    {
+      "protocol": "b0",
+      "seed": 0,
+      "minlen": 1000,
+      "pacing_ms": 1000.0,
+      "warmup": 3,
+      "measured": 20,
+      "simulation_limit_s": 300000.0
+    },
+    {
+      "protocol": "b0",
+      "seed": 1,
+      "minlen": 1000,
+      "pacing_ms": 1000.0,
+      "warmup": 3,
+      "measured": 20,
+      "simulation_limit_s": 300000.0
+    },
+    {
+      "protocol": "b0",
+      "seed": 2,
+      "minlen": 1000,
+      "pacing_ms": 1000.0,
+      "warmup": 3,
+      "measured": 20,
+      "simulation_limit_s": 300000.0
+    },
+    {
+      "protocol": "torch",
+      "seed": 0,
+      "minlen": 10000,
+      "pacing_ms": 0.0,
+      "warmup": 1,
+      "measured": 2,
+      "simulation_limit_s": 300000.0
+    },
+    {
+      "protocol": "torch",
+      "seed": 1,
+      "minlen": 10000,
+      "pacing_ms": 0.0,
+      "warmup": 1,
+      "measured": 2,
+      "simulation_limit_s": 300000.0
+    },
+    {
+      "protocol": "torch",
+      "seed": 2,
+      "minlen": 10000,
+      "pacing_ms": 0.0,
+      "warmup": 1,
+      "measured": 2,
+      "simulation_limit_s": 300000.0
+    },
+    {
+      "protocol": "diem",
+      "seed": 0,
+      "minlen": 10000,
+      "pacing_ms": 0.0,
+      "warmup": 1,
+      "measured": 2,
+      "simulation_limit_s": 300000.0
+    },
+    {
+      "protocol": "diem",
+      "seed": 1,
+      "minlen": 10000,
+      "pacing_ms": 0.0,
+      "warmup": 1,
+      "measured": 2,
+      "simulation_limit_s": 300000.0
+    },
+    {
+      "protocol": "diem",
+      "seed": 2,
+      "minlen": 10000,
+      "pacing_ms": 0.0,
+      "warmup": 1,
+      "measured": 2,
+      "simulation_limit_s": 300000.0
+    },
+    {
+      "protocol": "b0",
+      "seed": 0,
+      "minlen": 10000,
+      "pacing_ms": 0.0,
+      "warmup": 1,
+      "measured": 2,
+      "simulation_limit_s": 300000.0
+    },
+    {
+      "protocol": "b0",
+      "seed": 1,
+      "minlen": 10000,
+      "pacing_ms": 0.0,
+      "warmup": 1,
+      "measured": 2,
+      "simulation_limit_s": 300000.0
+    },
+    {
+      "protocol": "b0",
+      "seed": 2,
+      "minlen": 10000,
+      "pacing_ms": 0.0,
+      "warmup": 1,
+      "measured": 2,
+      "simulation_limit_s": 300000.0
+    },
+    {
+      "protocol": "torch",
+      "seed": 0,
+      "minlen": 10000,
+      "pacing_ms": 200.0,
+      "warmup": 1,
+      "measured": 2,
+      "simulation_limit_s": 300000.0
+    },
+    {
+      "protocol": "torch",
+      "seed": 1,
+      "minlen": 10000,
+      "pacing_ms": 200.0,
+      "warmup": 1,
+      "measured": 2,
+      "simulation_limit_s": 300000.0
+    },
+    {
+      "protocol": "torch",
+      "seed": 2,
+      "minlen": 10000,
+      "pacing_ms": 200.0,
+      "warmup": 1,
+      "measured": 2,
+      "simulation_limit_s": 300000.0
+    },
+    {
+      "protocol": "diem",
+      "seed": 0,
+      "minlen": 10000,
+      "pacing_ms": 200.0,
+      "warmup": 1,
+      "measured": 2,
+      "simulation_limit_s": 300000.0
+    },
+    {
+      "protocol": "diem",
+      "seed": 1,
+      "minlen": 10000,
+      "pacing_ms": 200.0,
+      "warmup": 1,
+      "measured": 2,
+      "simulation_limit_s": 300000.0
+    },
+    {
+      "protocol": "diem",
+      "seed": 2,
+      "minlen": 10000,
+      "pacing_ms": 200.0,
+      "warmup": 1,
+      "measured": 2,
+      "simulation_limit_s": 300000.0
+    },
+    {
+      "protocol": "b0",
+      "seed": 0,
+      "minlen": 10000,
+      "pacing_ms": 200.0,
+      "warmup": 1,
+      "measured": 2,
+      "simulation_limit_s": 300000.0
+    },
+    {
+      "protocol": "b0",
+      "seed": 1,
+      "minlen": 10000,
+      "pacing_ms": 200.0,
+      "warmup": 1,
+      "measured": 2,
+      "simulation_limit_s": 300000.0
+    },
+    {
+      "protocol": "b0",
+      "seed": 2,
+      "minlen": 10000,
+      "pacing_ms": 200.0,
+      "warmup": 1,
+      "measured": 2,
+      "simulation_limit_s": 300000.0
+    },
+    {
+      "protocol": "torch",
+      "seed": 0,
+      "minlen": 10000,
+      "pacing_ms": 500.0,
+      "warmup": 1,
+      "measured": 2,
+      "simulation_limit_s": 300000.0
+    },
+    {
+      "protocol": "torch",
+      "seed": 1,
+      "minlen": 10000,
+      "pacing_ms": 500.0,
+      "warmup": 1,
+      "measured": 2,
+      "simulation_limit_s": 300000.0
+    },
+    {
+      "protocol": "torch",
+      "seed": 2,
+      "minlen": 10000,
+      "pacing_ms": 500.0,
+      "warmup": 1,
+      "measured": 2,
+      "simulation_limit_s": 300000.0
+    },
+    {
+      "protocol": "diem",
+      "seed": 0,
+      "minlen": 10000,
+      "pacing_ms": 500.0,
+      "warmup": 1,
+      "measured": 2,
+      "simulation_limit_s": 300000.0
+    },
+    {
+      "protocol": "diem",
+      "seed": 1,
+      "minlen": 10000,
+      "pacing_ms": 500.0,
+      "warmup": 1,
+      "measured": 2,
+      "simulation_limit_s": 300000.0
+    },
+    {
+      "protocol": "diem",
+      "seed": 2,
+      "minlen": 10000,
+      "pacing_ms": 500.0,
+      "warmup": 1,
+      "measured": 2,
+      "simulation_limit_s": 300000.0
+    },
+    {
+      "protocol": "b0",
+      "seed": 0,
+      "minlen": 10000,
+      "pacing_ms": 500.0,
+      "warmup": 1,
+      "measured": 2,
+      "simulation_limit_s": 300000.0
+    },
+    {
+      "protocol": "b0",
+      "seed": 1,
+      "minlen": 10000,
+      "pacing_ms": 500.0,
+      "warmup": 1,
+      "measured": 2,
+      "simulation_limit_s": 300000.0
+    },
+    {
+      "protocol": "b0",
+      "seed": 2,
+      "minlen": 10000,
+      "pacing_ms": 500.0,
+      "warmup": 1,
+      "measured": 2,
+      "simulation_limit_s": 300000.0
+    },
+    {
+      "protocol": "torch",
+      "seed": 0,
+      "minlen": 10000,
+      "pacing_ms": 1000.0,
+      "warmup": 1,
+      "measured": 2,
+      "simulation_limit_s": 300000.0
+    },
+    {
+      "protocol": "torch",
+      "seed": 1,
+      "minlen": 10000,
+      "pacing_ms": 1000.0,
+      "warmup": 1,
+      "measured": 2,
+      "simulation_limit_s": 300000.0
+    },
+    {
+      "protocol": "torch",
+      "seed": 2,
+      "minlen": 10000,
+      "pacing_ms": 1000.0,
+      "warmup": 1,
+      "measured": 2,
+      "simulation_limit_s": 300000.0
+    },
+    {
+      "protocol": "diem",
+      "seed": 0,
+      "minlen": 10000,
+      "pacing_ms": 1000.0,
+      "warmup": 1,
+      "measured": 2,
+      "simulation_limit_s": 300000.0
+    },
+    {
+      "protocol": "diem",
+      "seed": 1,
+      "minlen": 10000,
+      "pacing_ms": 1000.0,
+      "warmup": 1,
+      "measured": 2,
+      "simulation_limit_s": 300000.0
+    },
+    {
+      "protocol": "diem",
+      "seed": 2,
+      "minlen": 10000,
+      "pacing_ms": 1000.0,
+      "warmup": 1,
+      "measured": 2,
+      "simulation_limit_s": 300000.0
+    },
+    {
+      "protocol": "b0",
+      "seed": 0,
+      "minlen": 10000,
+      "pacing_ms": 1000.0,
+      "warmup": 1,
+      "measured": 2,
+      "simulation_limit_s": 300000.0
+    },
+    {
+      "protocol": "b0",
+      "seed": 1,
+      "minlen": 10000,
+      "pacing_ms": 1000.0,
+      "warmup": 1,
+      "measured": 2,
+      "simulation_limit_s": 300000.0
+    },
+    {
+      "protocol": "b0",
+      "seed": 2,
+      "minlen": 10000,
+      "pacing_ms": 1000.0,
+      "warmup": 1,
+      "measured": 2,
+      "simulation_limit_s": 300000.0
+    }
+  ]
+}

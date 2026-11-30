@@ -1,0 +1,15 @@
+{
+  "runs": 108,
+  "healthy_only": true,
+  "epoch_parameters": [
+    100,
+    1000,
+    10000
+  ],
+  "seeds": 3,
+  "all_transaction_counts_time_denominators_and_seed_summaries_verified": true,
+  "simulation_time_cap_extended_without_protocol_timer_changes": true,
+  "largest_epoch_sampling": "one warmup, two measured epochs; otherwise three warmup, twenty measured",
+  "full_suite_passed": 361,
+  "full_suite_skipped": 2
+}

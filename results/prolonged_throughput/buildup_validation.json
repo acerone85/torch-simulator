@@ -1,0 +1,12 @@
+{
+  "runs": 324,
+  "recovery_snapshots": 324,
+  "submission_cohorts": 1296,
+  "submission_time_bins": 9720,
+  "all_accepted_transaction_ranges_complete": true,
+  "all_backlogs_and_mean_components_verified": true,
+  "explicit_transaction_percentiles_checked": 2754,
+  "original_latency_and_throughput_results_unchanged": true,
+  "full_suite_passed": 361,
+  "full_suite_skipped": 2
+}

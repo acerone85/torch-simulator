@@ -1,0 +1,27 @@
+{
+  "description": "Documentation trace excerpts: seed-0 accepted payload blocks proposed before recovery; all shown transactions later finalise.",
+  "selection": "TraceCollector.block_rows(): on_final_chain and final_at not None and payload > 0 and proposed_at-anchor_s < loss_s",
+  "cases": [
+    {
+      "pacing_ms": 1000,
+      "loss_s": 10,
+      "p95_ms": 8957.79847504088
+    },
+    {
+      "pacing_ms": 200,
+      "loss_s": 120,
+      "p95_ms": 114447.65705118806
+    }
+  ],
+  "network_matrix_sha256": "24af4b8bd6760463de05e20f338b6dc68155485892fe004dc6028c9446def4cc",
+  "source_files": {
+    "torchsim/fhs.py": "e0865c4d6136cc091913efbea0d7c4a66ee122f62ef9c315615fff3b1335a885",
+    "torchsim/torch.py": "d849f8111e058e56d8c85f7ef9493f20cd4fbcba03c968d25f7a1961486175fc",
+    "torchsim/chain.py": "ef686f1ab2dcd056539cfa338afcccae7a3c7c32300fd8fbedae6ff87deee1fc",
+    "torchsim/sync.py": "94d631d8540f970207c0dc39b7e070e081b7f1dbb70780dc6ba05ed71749a07c",
+    "torchsim/sim/traces.py": "9aa5a545c0ecd35807692fcbbc0de62e6973b0c437fd0e97605d4c31f54c48fb",
+    "torchsim/sim/scheduler.py": "ec0fc2d7a87f89c3a6db33f374652af65d7f892a0b47a0a878131ec7d9b79b80",
+    "experiments/run_matched_handoff.py": "06d6c28f26360b7704a6f550ec404a6c5a3f27564ca2194eb9f2a18970f0cc5b"
+  },
+  "csv_sha256": "0d079326960f8abf073f8fadcdd331e057ecea342071ec3875124e74411d94b0"
+}

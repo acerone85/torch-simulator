@@ -1,9 +1,19 @@
 {
-  "tests_passed": 341,
-  "tests_skipped": 2,
-  "strict_mypy_files": 82,
-  "source_hash_verified": true,
-  "runs": 243,
+  "runs": 576,
+  "parameter_cells": 64,
+  "protocols": [
+    "torch",
+    "diem",
+    "b0"
+  ],
   "all_cohorts_complete": true,
-  "identical_transaction_counts_and_rates_within_each_cell": true
+  "identical_transaction_streams_within_cells": true,
+  "last_full_suite_tests_passed": 361,
+  "last_full_suite_tests_skipped": 2,
+  "b1_retained_in_repository": true,
+  "recorded_simulation_source_sha256": "f917556656f9819812a80c39f8695202f831c794dd6c2e1d49c3ae9894ada39f",
+  "network_model": "cloudping_archive",
+  "network_matrix_sha256": "24af4b8bd6760463de05e20f338b6dc68155485892fe004dc6028c9446def4cc",
+  "archive_snapshots_used": 8997,
+  "archive_snapshots_rejected": 1145
 }
