@@ -43,10 +43,23 @@ def test_no_arrivals_before_anchor_and_same_relative_arrivals_after() -> None:
     assert arrivals.payload(100.5, tree, tree.root, Tags(0, 0, 0)) == 5
 
 
-@pytest.mark.parametrize('protocol', ['torch', 'diem', 'b1'])
+@pytest.mark.parametrize('protocol', ['torch', 'diem', 'b0', 'b1'])
 def test_matched_stream_finalizes_every_selected_transaction(protocol: str) -> None:
     row = run_job(Job(protocol, 0, 200, 2, 50, 20, n=4, minlen=4, window_s=4))
     assert row.transactions == 80
     assert row.delayed_messages > 0
     assert 0 <= row.p50_ms <= row.p95_ms <= row.p99_ms
     assert row.last_finality_after_anchor_s >= 4
+
+
+def test_static_reference_uses_virtual_height_marker_without_rotating(tmp_path: Path) -> None:
+    from run_matched_handoff import EVALUATION_PROTOCOLS
+    assert EVALUATION_PROTOCOLS == ('torch', 'diem', 'b0')
+    trace = tmp_path/'static.csv'
+    row = run_job(Job('b0', 0, 0, 0, 50, 20, n=4, minlen=4, window_s=4), trace_out=trace)
+    import csv
+    records = list(csv.DictReader(trace.open()))
+    assert records and all(r['src']=='0' for r in records)
+    assert row.anchor_s > 0
+    assert row.transactions == 80
+    assert row.delayed_messages == 0
