@@ -422,8 +422,14 @@ def run(out: Path, *, seeds: int | None=None, workers: int | None=None, config: 
                                'cleared': sum(r.queue_cleared is True for r in bucket),
                                'not_cleared': sum(r.queue_cleared is False for r in bucket)})
     write_csv(out/'queue_clearance.csv', clearances)
-    dirty = bool(subprocess.check_output(
-        ['git', 'status', '--porcelain', '--', 'torchsim', 'experiments', 'tests'], cwd=SIM, text=True).strip())
+    # Source archives have no .git directory; provenance must not prevent a run.
+    dirty: bool | None
+    try:
+        dirty = bool(subprocess.check_output(
+            ['git', 'status', '--porcelain', '--', 'torchsim', 'experiments', 'tests'],
+            cwd=SIM, text=True, stderr=subprocess.DEVNULL).strip())
+    except (OSError, subprocess.CalledProcessError):
+        dirty = None
     write_metadata(out/'metadata.json',{'source_commit':git_sha(),'source_dirty':dirty,'python':sys.version,'platform':platform.platform(),'source_sha256':fingerprint,'protocols':protocols,'config':spec,'seeds':seeds,'workers':workers,'total_runs':len(results),'mu_healthy':mu,'mu_burst':mu_burst,'wall_s':time.perf_counter()-t0,'cases':[asdict(c) for c in cases],'queue_observation_s':1000})
     return results
 

@@ -3,4 +3,12 @@ __pycache__/
 .mypy_cache/
 .pytest_cache/
 .hypothesis/
-results/
+results/**/checkpoints/
+results/smoke/
+figures/matched/
+*.log
+*.aux
+*.out
+*.bbl
+*.blg
+.DS_Store

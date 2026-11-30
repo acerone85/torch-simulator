@@ -44,7 +44,7 @@ or change FHS to another version of HotStuff.
 
 ## Running the comparison
 
-From `sim/`, with Python 3.12+:
+From the repository root, with Python 3.12+:
 
 ```sh
 uv sync --frozen --python 3.12
@@ -147,7 +147,7 @@ changes observation only, not protocol voting, finality state, or epoch activati
 The original comparison defaults to its legacy proposal-triggered observation.
 Do not compare finality numbers across those endpoints without labeling them.
 
-Run from `sim/`:
+Run from the repository root:
 
 ```sh
 python experiments/run_diem_comparison.py --config experiments/pacing_pilot_zero.toml --out results/pacing_pilot_zero
@@ -197,3 +197,30 @@ are configurable. Per-run transaction counts and exact rates are saved in `runs.
 ```sh
 python experiments/run_matched_handoff.py --config experiments/matched_handoff.toml --out results/matched_handoff
 ```
+
+### Current paper evaluation
+
+The matched-cohort runner and figure appendix compare Torch, Diem-style handoff,
+and static FHS (`b0`). B1 is retained as a diagnostic implementation and in earlier
+confidence sweeps, but does not appear in the current evaluation grid or PDF.
+Static FHS starts measurement at the QC for height `2*M-2`; this marker rotates no
+committee and changes no consensus rule. Its original committee remains active.
+The marker arms the same relative fault duration and transaction stream used for
+the rotating protocols. The runner also generates the illustrative first-transaction
+trace automatically, including static-FHS epoch/source checks in the tests.
+
+Plot and table generation is independent of manuscript sources. The optional
+`simulation_figures.pdf` contains figures only; no manuscript sections or appendix
+text are generated. Earlier B1 result snapshots are preserved by Git history.
+
+### Archive-backed evaluation inputs and references
+
+The primary matched evaluation now uses the versioned archive-derived network
+model rather than the historical fixed `aws8` constants. Its 64 parameter cells
+(576 protocol runs) use payload intervals 0/200/500/1000 ms, loss durations
+0/2/5/10 s and loads 10/30/50/100% of freshly calibrated static-FHS capacity.
+See `data/cloudping_v1_matrix.json` for complete extraction provenance and
+`evaluation_sources.bib` for the data and protocol sources. Earlier numerical
+comparisons in this file describe the former network model and are not the current
+latency results. The direct-throughput and prolonged-stall runners now measure certification,
+finalisation, backlog and latency components; see README.md for reproduction.
