@@ -96,8 +96,8 @@ def main() -> None:
         summaries.append(entry)
     write_csv(out/'summary.csv',summaries)
     write_csv(out/'backlog.csv',backlogs);write_csv(out/'cohorts.csv',cohorts)
-    write_csv(out/'submission_bins.csv',profiles);write_csv(out/'block_events.csv',block_events)
-    (out/'metadata.json').write_text(json.dumps(dict(config=spec,source_sha256=source_hash,network_matrix_sha256=hashlib.sha256(matrix.read_bytes()).hexdigest(),runs=len(jobs),
+    write_csv(out/'submission_bins.csv',profiles);write_csv(out/'block_events.csv.gz',block_events)
+    (out/'metadata.json').write_text(json.dumps(dict(config=spec,source_sha256=source_hash,block_events_file='block_events.csv.gz',block_events_compression='gzip',network_matrix_sha256=hashlib.sha256(matrix.read_bytes()).hexdigest(),runs=len(jobs),
        schedule='unchanged alternating_burst_rules: remote consecutive-link proposals, their votes and selected NewViews held until origin+D; recovery proposals remain deliverable',
        timers='unchanged matched runner: tau=max(8*delta,I+4*delta), slow=3*tau, cap=64*tau; Intent synchroniser unchanged',
        intervals='loss [0,D), recovery [D,D+30); three equal thirds of loss; all endpoints at integer seconds',

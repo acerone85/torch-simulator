@@ -39,5 +39,8 @@
   "initial_queue": "empty; no offered workload before the selected epoch-1 boundary/snapshot QC or static marker",
   "seed_summary": "median of three per-run counts or rates, min/max also recorded; no pooling",
   "simulator_commit": "a2e72d00b83de169d9eece70ef89e44a28480ccc",
-  "simulator_commit_role": "Corresponding standalone implementation; not the commit used for the historical runs."
+  "simulator_commit_role": "Corresponding standalone implementation; not the commit used for the historical runs.",
+  "block_events_file": "block_events.csv.gz",
+  "block_events_compression": "gzip",
+  "block_events_csv_sha256": "acac67bbc27760154c3d0860a3e03741d951b197f8455912580d0c1895661e75"
 }

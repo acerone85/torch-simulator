@@ -267,7 +267,7 @@ def build(source: Path, out: Path, compile_pdf: bool) -> None:
     hashes.update({'../throughput/'+name:hashlib.sha256((throughput_source/name).read_bytes()).hexdigest()
         for name in ('runs.csv','series.csv','capacity_runs.csv','metadata.json')})
     hashes.update({'../prolonged_throughput/'+name:hashlib.sha256((SIM/'results/prolonged_throughput'/name).read_bytes()).hexdigest()
-        for name in ('runs.csv','series.csv','summary.csv','metadata.json','backlog.csv','cohorts.csv','submission_bins.csv','block_events.csv')})
+        for name in ('runs.csv','series.csv','summary.csv','metadata.json','backlog.csv','cohorts.csv','submission_bins.csv','block_events.csv.gz')})
     hashes.update({'../large_epoch_capacity/'+name:hashlib.sha256((SIM/'results/large_epoch_capacity'/name).read_bytes()).hexdigest()
         for name in ('runs.csv','summary.csv','metadata.json')})
     hashes.update({'../../data/'+name:hashlib.sha256((SIM/'data'/name).read_bytes()).hexdigest()

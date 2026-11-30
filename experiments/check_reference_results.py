@@ -5,7 +5,6 @@ protocols, plus healthy saturated throughput. Full sweeps remain separate.
 """
 from __future__ import annotations
 import argparse
-import csv
 from dataclasses import asdict
 import json
 import math
@@ -18,11 +17,11 @@ sys.path.insert(0, str(ROOT/'experiments'))
 from run_matched_handoff import Job, run_job
 from run_diem_comparison import Case, run_case
 from run_prolonged_throughput import interval_counts
+from torchsim.sim.traces import read_csv
 
 
 def read_rows(relative: str) -> list[dict[str, str]]:
-    with (ROOT/relative).open() as stream:
-        return list(csv.DictReader(stream))
+    return read_csv(ROOT/relative)
 
 
 def same(actual: float, expected: str, label: str) -> None:

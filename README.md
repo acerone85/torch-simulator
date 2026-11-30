@@ -121,6 +121,22 @@ configurations are retained. Future runs record their actual checkout as
 `data/reviewed_accepted_blocks.csv` and its provenance record the accepted block
 classifications used to explain example traces; they are not simulator inputs.
 
+The accepted-block event trace is stored as
+`results/prolonged_throughput/block_events.csv.gz` to fit the anonymous mirror's
+per-file size limit. Gzip compression preserves every CSV byte; its header omits
+the filename and timestamp. The prolonged-stall runner writes this format and the
+figure generator records the compressed file's checksum. Read it directly with
+`torchsim.sim.traces.read_csv`, or stream it with Python's standard library:
+
+```python
+import csv
+import gzip
+
+with gzip.open("results/prolonged_throughput/block_events.csv.gz", "rt", newline="", encoding="utf-8") as stream:
+    for row in csv.DictReader(stream):
+        pass  # Inspect one accepted transaction range at a time.
+```
+
 ## Network data and optional plots
 
 The evaluated network reads the bundled `data/cloudping_v1_matrix.json`; it does

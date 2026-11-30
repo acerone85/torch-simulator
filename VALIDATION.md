@@ -2,13 +2,13 @@
 
 Validated on 30 November 2026 with CPython 3.12.16 and the frozen `uv.lock`.
 The simulator has its own `.venv`; no manuscript environment or PYTHONPATH is used.
-The committed files are also checked from an exported source tree without `.git`,
+A source-only export is also checked without `.git`,
 local caches, a project environment or manuscript files.
 
-- Full suite: **361 passed, 2 skipped**. The skips are optional round-trip checks
+- Full suite: **366 passed, 2 skipped**. The skips are optional round-trip checks
   requiring historical E1/E3/E4 sweep summaries that were not supplied in the
   source checkout. Unit, replay, timed and property tests otherwise passed.
-- Strict mypy: **no issues in 95 source files**.
+- Strict mypy: **no issues in 96 source files**.
 - `torch`, `diem` and `b0` CLIs: each ran 100 views with 16-validator committees
   (32 total nodes for the rotating protocols) and produced finalised payloads.
 - `experiments/check_reference_results.py`: **all 12 cases match** the saved
@@ -21,10 +21,13 @@ local caches, a project environment or manuscript files.
 - Python-only plot/table regeneration: passed using bundled results and matrix.
 - Optional `--compile`: plot-only PDF compiled with standard LaTeX/PGFPlots,
   without manuscript sources, classes or bibliography builds.
-- All imported protocol-core and test files match the source worktree byte for
-  byte. Standalone changes remove paper-section generation and update commands,
-  documentation, provenance mapping and the reference-check helper. The legacy
-  comparison runner now tolerates missing Git metadata in source archives.
+- The accepted-block trace is compressed from 13,156,257 to 2,441,678 bytes.
+  Decompression reproduces the original CSV byte for byte (121,346 data rows).
+  Compressed CSV round-trip, quoting, empty-file and deterministic-header tests pass.
+  A fresh three-protocol prolonged-stall smoke run also writes a readable gzip trace.
+  All publication files are below the mirror's 8 MB limit.
+- Consensus rules and metric definitions are unchanged by these packaging changes.
+  Release tooling supports compressed CSVs and source archives without Git metadata.
 
 Reproduce the checks from the repository root:
 
@@ -38,5 +41,5 @@ uv run --frozen python experiments/build_matched_figures.py
 uv run --frozen python experiments/build_matched_figures.py --compile
 ```
 
-Reference results and their original metadata are preserved; new validation
+Reference numerical results and collection-time fingerprints are preserved; new validation
 outputs go under ignored `results/smoke/` or `figures/matched/`.

@@ -8,13 +8,17 @@ block table and the FIFO arrival rate without instantiating per-transaction obje
 from __future__ import annotations
 
 import csv
+import gzip
+import io
 import json
 import math
 import subprocess
 from bisect import bisect_left
-from collections.abc import Collection, Mapping, Sequence
+from collections.abc import Collection, Iterator, Mapping, Sequence
+from contextlib import contextmanager
 from dataclasses import asdict, dataclass, fields, is_dataclass
 from pathlib import Path
+from typing import IO
 
 from torchsim.chain import make_tree, Anchor, Tree, snapshot_height
 from torchsim.fhs import Finalised
@@ -636,17 +640,40 @@ def git_sha() -> str:
     return sha if proc.returncode == 0 and sha else "unknown"
 
 
+def read_csv(path: Path) -> list[dict[str, str]]:
+    """Read UTF-8 CSV rows, decompressing .gz files transparently."""
+    if path.suffix == ".gz":
+        with gzip.open(path, "rt", newline="", encoding="utf-8") as stream:
+            return list(csv.DictReader(stream))
+    with path.open(newline="", encoding="utf-8") as stream:
+        return list(csv.DictReader(stream))
+
+
+@contextmanager
+def _csv_output(path: Path) -> Iterator[IO[str]]:
+    if path.suffix == ".gz":
+        with path.open("wb") as raw:
+            # Omit filename and timestamp so compressed artifacts are reproducible.
+            with gzip.GzipFile(filename="", mode="wb", fileobj=raw, mtime=0) as compressed:
+                with io.TextIOWrapper(compressed, newline="", encoding="utf-8") as stream:
+                    yield stream
+    else:
+        with path.open("w", newline="", encoding="utf-8") as stream:
+            yield stream
+
+
 def write_csv(path: Path, rows: Sequence[object]) -> None:
-    """Write a sequence of dataclass instances (or mappings) to a CSV file."""
+    """Write dataclasses or mappings as CSV; .gz paths use deterministic gzip."""
     path.parent.mkdir(parents=True, exist_ok=True)
     if not rows:
-        path.write_text("", encoding="utf-8")
+        with _csv_output(path):
+            pass
         return
 
     first = rows[0]
     if is_dataclass(first) and not isinstance(first, type):
         cols = [f.name for f in fields(first)]
-        with path.open("w", newline="", encoding="utf-8") as fh:
+        with _csv_output(path) as fh:
             writer = csv.writer(fh)
             writer.writerow(cols)
             for row in rows:
@@ -655,7 +682,7 @@ def write_csv(path: Path, rows: Sequence[object]) -> None:
 
     if isinstance(first, Mapping):
         cols = [str(k) for k in first.keys()]
-        with path.open("w", newline="", encoding="utf-8") as fh:
+        with _csv_output(path) as fh:
             writer = csv.writer(fh)
             writer.writerow(cols)
             for row in rows:
