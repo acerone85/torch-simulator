@@ -1,0 +1,10 @@
+# Matched disturbance parameters come from results/matched_handoff/metadata.json.
+# Saturated healthy experiment:
+epoch_parameters = [5, 10, 20, 50]
+pacing_ms = [0, 200, 500, 1000]
+n = 16
+capacity = 100
+warmup_epochs = 3
+measured_epochs = 20
+seeds = 3
+workers = 4

@@ -1,0 +1,13 @@
+# Same scheduler, timers, committee sizes and calibration as the matched experiments.
+pacing_ms = [0, 200, 500, 1000]
+loss_s = [30, 60, 120]
+load_pct = [10, 50, 100]
+window_s = 150.0
+recovery_s = 30.0
+limit_s = 1500.0
+n = 16
+minlen = 20
+capacity = 100
+seeds = 3
+workers = 4
+submission_bin_s = 5.0

@@ -1,0 +1,15 @@
+# Healthy runs only; the stall/backlog epoch parameter remains 20.
+epoch_parameters = [100, 1000, 10000]
+pacing_ms = [0, 200, 500, 1000]
+n = 16
+capacity = 100
+seeds = 3
+workers = 4
+warmup_epochs = 3
+measured_epochs = 20
+simulation_limit_s = 300000.0
+
+[large_epoch]
+threshold = 10000
+warmup_epochs = 1
+measured_epochs = 2
